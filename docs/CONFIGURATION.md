@@ -8,7 +8,7 @@ Layout is based on the numerical configuration table in Takeyasu et al. (2023), 
 
 | Setting | GBR1 (parent, saved output) | Level 3 nest | Level 4 nest | Status |
 |---|---|---|---|---|
-| Model | ereefs GBR1 2.0 (saved output, not run by us) | CROCO | CROCO | CROCO provisional (DECISIONS row 1) |
+| Model | ereefs GBR1 2.0 (saved output, not run by us) | CROCO | CROCO | CROCO decided (DECISIONS row 1) |
 | Computational period | 2014-12-01 to 2024-01-17 | TBD | TBD | TBD (set after level 2) |
 | Grid (x × y × z) | TBD (read from file) | TBD | TBD | TBD (set in level 2) |
 | Horizontal grid size | ~1 km | ~250 m | ~50 m | Planned |
