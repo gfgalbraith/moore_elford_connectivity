@@ -10,7 +10,7 @@ every run (config, git commit, job ID, core count, seconds per model day).
 **Next step:** Confirm the wide box (lon 146.05–146.50, lat −17.15 to −16.75) as the L3 nest, with Briggs and Sudbury included (DECISIONS rows 5 and 12). Check the open boundary sits in water deeper than ~80 m, then crop the gbr30 tile to that box on Gadi. Check the GBR4 wind file variables (`ncdump -h` on `gbr4_win_map_48W_E2_TPX_v2p0_def.nc`). Then start level 1 (CROCO idealised test). Also confirm the ERA5 (rt52) and BARRA2 (ob53) access requests.
 
 **Where things live:**
-- Code, scripts and docs: this GitHub repo, cloned on the Mac at `/Users/jc445452/Git_Repos/moore_elford_connectivity`.
+- Code, scripts and docs: this GitHub repo, cloned on the Mac at `/Users/jc445452/Git_Repos/moore_elford_connectivity`. Start with [EXPERIMENT_GUIDE.md](./EXPERIMENT_GUIDE.md) for a plain-language overview of the whole experiment. The living model configuration table is [CONFIGURATION.md](./CONFIGURATION.md); update it whenever a setting is decided.
 - Data, outputs and model runs: Gadi, at `/g/data/xe19/moore_elford` (user `gg1809`, project `xe19`). Not in git.
 - Keep outputs (PNGs, large files) out of git. Download them to the Mac when needed.
 
@@ -127,4 +127,14 @@ python scripts/01_inspect_gbr1.py $GBR1_FILE
   - GBR1 (on hand, 2014–2024) is the ocean boundary source.
 - GBR4 inputs (for reference): `gbr4_win_map_*`, `K_heat_gbr4_*`, river files. Variables of the wind file not yet checked.
 - Commands used: `ls`, `ls -la` on the folders above. The `ncdump -h` check on the GBR4 wind file did not return output.
-- Decisions: see DECISIONS row 7 (BARRA-C2 atmospheric, BARRA-R2 fallback) and row 14 (ocean boundary from GBR1 plus `jhtide2` tides). Both are provisional until we check the variables.
+- Decisions: see DECISIONS row 7 (BARRA-C2 atmospheric, BARRA-R2 fallback) and row 14 (ocean boundary from GBR1; `jhtide2` only for checks, because GBR1 already includes tides). Both are provisional until we check the variables.
+
+### Experiment overview and decisions (2026-12-15)
+- New plain-language guide: [EXPERIMENT_GUIDE.md](./EXPERIMENT_GUIDE.md). It covers each component (CROCO, nest, GBR1 boundary, bathymetry, forcing, tides, particle tracker), corrections to earlier assumptions, and the nine conceptual steps.
+- Corrections recorded:
+  - CROCO and offline one-way nesting are now provisional entries in DECISIONS rows 1 and 2 (previously blank).
+  - Tides: GBR1 already includes them, so `jhtide2` is only for checks or gaps (row 14).
+  - The paper link is a 2024 Scientific Reports article. The "Ani et al. 2021" attribution is still unchecked.
+- Next: confirm CROCO (row 1), then start level 1 (CROCO idealised test on Gadi).
+- 2026-12-15: Added [CONFIGURATION.md](./CONFIGURATION.md), a living table of model settings by nest level (modelled on Takeyasu et al. 2023, Table 1). Each setting now carries a status (decided, provisional, TBD).
+- 2026-12-15: Added a TBD row for the biological time scale (larval duration and release timing) to CONFIGURATION.md. It will be set once a target species is chosen, likely a depth-generalist coral that can spawn across shallow and deep zones.
