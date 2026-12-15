@@ -5,9 +5,9 @@ every run (config, git commit, job ID, core count, seconds per model day).
 
 ## Handover (read this first)
 
-**Current status:** Level 0 (GBR1 depth-zone check). Data is linked, Python imports work, and script 01 has run. Script 02 has been run to produce `analysis/gbr1_zones.png` on Gadi, but its printed table has not yet been recorded here.
+**Current status:** Level 0 (GBR1 depth-zone check) is done. GBR1 represents the broad 30–60 m shelf but cannot resolve reef tops or the narrow drop-off (see the level 0 entry below).
 
-**Next step:** Record the zone table from script 02. Then decide whether GBR1 (~1 km) can resolve the 30–60 m zone. If not, move to level 1 (CROCO idealised test).
+**Next step:** Decide with the user whether to proceed to level 1 (CROCO idealised test) for the downscaled nest. Also confirm the ERA5 (rt52) and BARRA2 (ob53) access requests.
 
 **Where things live:**
 - Code, scripts and docs: this GitHub repo, cloned on the Mac at `/Users/jc445452/Git_Repos/moore_elford_connectivity`.
@@ -61,4 +61,14 @@ python scripts/01_inspect_gbr1.py $GBR1_FILE
   python scripts/02_gbr1_depth_zone_counts.py $GBR1_FILE --png analysis/gbr1_zones.png
   ```
 - Output image: `/g/data/xe19/moore_elford/analysis/gbr1_zones.png`. Open it from the VS Code Explorer under `analysis/`.
-- Record the printed zone table here once it has been run.
+- Result (bbox lon 146.05..146.4, lat -17.1..-16.75; 1564 wet cells; median cell 0.92 km x 1.00 km):
+
+  | zone (m) | cells | area km2 |
+  |---|---|---|
+  | 0-10 | 32 | 29.6 |
+  | 10-30 | 304 | 281.3 |
+  | 30-60 | 1087 | 1005.8 |
+  | 60-200 | 137 | 126.8 |
+
+- Interpretation: the broad 30–60 m shelf is well represented (about 1000 km²). The narrow features are not: only 32 cells in 0–10 m (reef tops), and a 200–500 m slope band is 0.2–0.5 of one cell width. Reef-scale structure needs downscaling; GBR1 is adequate for the broad shelf and boundary forcing.
+- Image: `analysis/gbr1_zones.png` (on Gadi). Shows a 20–60 m shelf with reef tops as yellow patches, and a 60 m to 100 m+ drop-off east of about 146.4°E spanning a few cells.
