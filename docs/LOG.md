@@ -7,7 +7,7 @@ every run (config, git commit, job ID, core count, seconds per model day).
 
 **Current status:** Level 0 (GBR1 depth-zone check) is done. GBR1 represents the broad 30–60 m shelf but cannot resolve reef tops or the narrow drop-off (see the level 0 entry below).
 
-**Next step:** Decide with the user whether to proceed to level 1 (CROCO idealised test) for the downscaled nest. Also confirm the ERA5 (rt52) and BARRA2 (ob53) access requests.
+**Next step:** Check Sudbury's southern extent and Briggs' position in QGIS, since the box edge is provisional at −17.15. Then decide the reef-scale L3 domain (it must include Briggs if it's in the cluster), then move to level 1 (CROCO idealised test). Also confirm the ERA5 (rt52) and BARRA2 (ob53) access requests.
 
 **Where things live:**
 - Code, scripts and docs: this GitHub repo, cloned on the Mac at `/Users/jc445452/Git_Repos/moore_elford_connectivity`.
@@ -82,3 +82,21 @@ python scripts/01_inspect_gbr1.py $GBR1_FILE
 
 - Interpretation: extending east adds 162 cells in 60–200 m, so the drop-off is now inside the domain. The 0–10 m count is unchanged at 32, because the extra area is all deep water. Reef tops remain unresolved at 1 km.
 - Image: `analysis/gbr1_zones_wide.png` (on Gadi). The first image is `analysis/gbr1_zones.png`.
+
+### Domain decisions (2026-12-15)
+- Sudbury is a source reef (DECISIONS row 12), so the wide box's south edge moves from −17.10 to a provisional −17.15 (the −17.25 run looked too large). Briggs (about −16.94°S, 146.19°E) is already inside the box.
+- The reef-scale L3 box in the paper's figure stops near −16.95°S, which would cut Briggs. This is recorded as a pending decision in DECISIONS row 5.
+- Sudbury-extended run (bbox lon 146.05..146.50, lat −17.15..−16.75; 2319 wet cells; median cell 0.92 km x 1.00 km):
+
+  | zone (m) | cells | area km2 |
+  |---|---|---|
+  | 0-10 | 40 | 36.7 |
+  | 10-30 | 401 | 367.7 |
+  | 30-60 | 1450 | 1329.6 |
+  | 60-200 | 299 | 274.2 |
+
+- Interpretation: the southern strip adds 284 cells, all shallower than 60 m (0–10 m +8, 10–30 m +91, 30–60 m +185). The 60–200 m count is unchanged, so the drop-off is not affected by the extension. Sudbury's shallow reef tops are therefore inside the domain, but still only at 1 km resolution.
+- Command used:
+  ```bash
+  python scripts/02_gbr1_depth_zone_counts.py $GBR1_FILE --bbox 146.05 146.50 -17.15 -16.75 --png analysis/gbr1_zones_wide_sudbury.png
+  ```
