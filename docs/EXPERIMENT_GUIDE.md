@@ -14,6 +14,21 @@ The ocean model we already have for the whole reef, GBR1, has a grid cell about 
 
 So we **downscale**: we run a finer model over the small area around the reefs, and feed it information from GBR1 at its edges. The fine model then resolves the reefs.
 
+## The nesting chain
+
+We don't go from GBR1 straight to 50 m. We step down in two nests, each one feeding the next:
+
+```
+GBR1 (about 1 km, already run by CSIRO)
+  └─ Level 3 nest (about 250 m, reef-scale box around Moore, Elford, Briggs and Sudbury)
+       └─ Level 4 nest (about 50 m, production run over the reef tops and drop-offs)
+```
+
+- **Parent** means the model that supplies the edge values. GBR1 is the parent of the level 3 nest. The level 3 nest is the parent of the level 4 nest.
+- **One-way** means information flows only downward. Each child reads its edge values from its parent. The parent never changes because of the child.
+- **Why two steps?** Going from 1 km straight to 50 m is a 20-fold jump in resolution, which is too large for one nest to handle well. The 250 m step is an intermediate size.
+- **Unconfirmed:** the records say the level 4 nest is "from parent" but don't say whether that parent is the level 3 nest or GBR1. The chain above assumes the level 3 nest. Confirm this before building level 4.
+
 ## The parts of the experiment
 
 | Part | What it is | What it does for us | Where it lives |
