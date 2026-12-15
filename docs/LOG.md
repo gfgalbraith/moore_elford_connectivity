@@ -5,9 +5,9 @@ every run (config, git commit, job ID, core count, seconds per model day).
 
 ## Handover (read this first)
 
-**Current status:** Level 0 (GBR1 depth-zone check) is done. GBR1 represents the broad 30–60 m shelf but cannot resolve reef tops or the narrow drop-off (see the level 0 entry below).
+**Current status:** Level 0 (GBR1 depth-zone check) is done. GBR1 represents the broad 30–60 m shelf but cannot resolve reef tops or the narrow drop-off (see the level 0 entry below). The gbr30 bathymetry has been inspected locally (see the gbr30 entry below), and it covers the domain at 30 m.
 
-**Next step:** Check Sudbury's southern extent and Briggs' position in QGIS, since the box edge is provisional at −17.15. Then decide the reef-scale L3 domain (it must include Briggs if it's in the cluster), then move to level 1 (CROCO idealised test). Also confirm the ERA5 (rt52) and BARRA2 (ob53) access requests.
+**Next step:** Confirm the wide box (lon 146.05–146.50, lat −17.15 to −16.75) as the L3 nest, with Briggs and Sudbury included (DECISIONS rows 5 and 12). Check the open boundary sits in water deeper than ~80 m, then crop the gbr30 tile to that box on Gadi. Check the GBR4 wind file variables (`ncdump -h` on `gbr4_win_map_48W_E2_TPX_v2p0_def.nc`). Then start level 1 (CROCO idealised test). Also confirm the ERA5 (rt52) and BARRA2 (ob53) access requests.
 
 **Where things live:**
 - Code, scripts and docs: this GitHub repo, cloned on the Mac at `/Users/jc445452/Git_Repos/moore_elford_connectivity`.
@@ -100,3 +100,31 @@ python scripts/01_inspect_gbr1.py $GBR1_FILE
   ```bash
   python scripts/02_gbr1_depth_zone_counts.py $GBR1_FILE --bbox 146.05 146.50 -17.15 -16.75 --png analysis/gbr1_zones_wide_sudbury.png
   ```
+
+### gbr30 bathymetry inspection (2026-12-15)
+- Source: Geoscience Australia, Great Barrier Reef Bathymetry 2020, 30 m (http://pid.geoscience.gov.au/dataset/ga/115066). Local folder: `Mapping/Spatial_files/Great Barrier Reef Bathymetry 2020 30m/` (outside this repo, 3.6 GB).
+- Four tiles, Cloud-Optimised GeoTIFF, Float32, values in metres relative to MSL (negative = below sea level), NoData = −9999. CRS WGS 84 (EPSG:4326 geographic), pixel size 0.0003° (about 30 m).
+  - Tile A: lon 142.0–147.0, lat −10.0 to −17.0
+  - Tile B: lon 144.0–149.0, lat −16.0 to −23.0 (covers the wide box)
+  - Tiles C and D: further south, not needed for this domain
+- Sample depths (negative values from tile B): Moore (−16.8675, 146.2183) −14.8 m; Elford (−16.9156, 146.2523) −23.1 m; (−16.95, 146.20) −24.9 m; (−17.10, 146.30) −49.0 m.
+- Command used: `gdalinfo <tif>` and `gdallocationinfo -wgs84 <tif> <lon> <lat>` (GDAL from `/opt/anaconda3/bin`).
+- Copied to Gadi (tile B only, 1,065,064,225 bytes): `/g/data/xe19/moore_elford/data/bathy/gbr30/Great_Barrier_Reef_B_2020_30m_MSL_cog.tif`. Checked on Gadi with `gdalinfo` (size 16667 × 23333, WGS 84). Copy command: `rsync -avP` from the Mac folder above.
+- Also checked the `et4` project: `/g/data/et4/data/bathy/gbr30/` holds an ASCII XYZ copy (zip plus `gbr30_all1.xyh`, `gbr30_whit.xyh`). Not used; the GeoTIFF is the chosen source.
+- Other copies found: `cel599`'s GBR4 point time series in `/g/data/et4/cel599/gbr4_tran/outputs_2/` (sea level only). Not bathymetry, so not used for this step.
+- Interpretation: at 30 m the reef tops and the slope are resolved about 30 times better than GBR1. Tile B covers the whole wide box, so the south edge of Sudbury is not cut off by the data.
+
+### Forcing inventory: et4 shared forcing folder (2026-12-15)
+- Location: `/g/data/et4/data/forcing/` (read access only; not copied to xe19).
+- Atmospheric:
+  - `BARRAC2_ob53/`: hourly BARRA-C2 (about 1.5 km), monthly files from 2010-09 to at least 2024-11. Some files split by variable (for example `swr`).
+  - `BARRAv2_ob53/`: hourly BARRA-R2 (about 12 km; the file names say BARRAR2, although the folder says v2), monthly files from 2010-10 to 2026-04.
+  - `access/`: monthly GBR files from 2010-08 (ACCESS-derived, not checked in detail). Backup only.
+  - `uas_`/`vas_` BARRA-R2 files: 2023 samples only.
+- Ocean boundary and tides:
+  - `BRAN2020/`: empty folder, not usable.
+  - `jhtide2/`: tidal constituent files (`.con`), for the open-boundary tides.
+  - GBR1 (on hand, 2014–2024) is the ocean boundary source.
+- GBR4 inputs (for reference): `gbr4_win_map_*`, `K_heat_gbr4_*`, river files. Variables of the wind file not yet checked.
+- Commands used: `ls`, `ls -la` on the folders above. The `ncdump -h` check on the GBR4 wind file did not return output.
+- Decisions: see DECISIONS row 7 (BARRA-C2 atmospheric, BARRA-R2 fallback) and row 14 (ocean boundary from GBR1 plus `jhtide2` tides). Both are provisional until we check the variables.
