@@ -71,4 +71,14 @@ python scripts/01_inspect_gbr1.py $GBR1_FILE
   | 60-200 | 137 | 126.8 |
 
 - Interpretation: the broad 30–60 m shelf is well represented (about 1000 km²). The narrow features are not: only 32 cells in 0–10 m (reef tops), and a 200–500 m slope band is 0.2–0.5 of one cell width. Reef-scale structure needs downscaling; GBR1 is adequate for the broad shelf and boundary forcing.
-- Image: `analysis/gbr1_zones.png` (on Gadi). Shows a 20–60 m shelf with reef tops as yellow patches, and a 60 m to 100 m+ drop-off east of about 146.4°E spanning a few cells.
+- Wide box run (bbox lon 146.05..146.50, lat -17.1..-16.75; 2035 wet cells; median cell 0.92 km x 1.00 km):
+
+  | zone (m) | cells | area km2 |
+  |---|---|---|
+  | 0-10 | 32 | 29.3 |
+  | 10-30 | 310 | 283.5 |
+  | 30-60 | 1265 | 1156.8 |
+  | 60-200 | 299 | 273.4 |
+
+- Interpretation: extending east adds 162 cells in 60–200 m, so the drop-off is now inside the domain. The 0–10 m count is unchanged at 32, because the extra area is all deep water. Reef tops remain unresolved at 1 km.
+- Image: `analysis/gbr1_zones_wide.png` (on Gadi). The first image is `analysis/gbr1_zones.png`.
