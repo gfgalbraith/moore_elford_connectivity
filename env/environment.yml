@@ -1,0 +1,19 @@
+# Optional conda environment for analysis. On Gadi an existing shared python
+# environment (see `module avail conda`) may already provide most of these.
+name: reefconn
+channels: [conda-forge]
+dependencies:
+  - python=3.11
+  - numpy
+  - scipy
+  - pandas
+  - xarray
+  - netcdf4
+  - dask
+  - matplotlib
+  - pyproj
+  - cartopy
+  - jupyterlab
+  - pip
+  # Particle tracker: install after scripts/01 shows the file structure and
+  # after checking the current docs/version (OceanParcels or OpenDrift).

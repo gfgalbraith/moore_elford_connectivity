@@ -1,0 +1,10 @@
+data/
+runs/
+figures/
+logs/
+*.nc
+*.tif
+*.o*
+*.e*
+__pycache__/
+.ipynb_checkpoints/

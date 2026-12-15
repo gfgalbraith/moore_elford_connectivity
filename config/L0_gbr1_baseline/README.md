@@ -1,0 +1,1 @@
+Level 0: no model build. Use GBR1 output directly. Steps: (1) scripts/01_inspect_gbr1.py to learn the file structure; (2) scripts/02_gbr1_depth_zone_counts.py to count GBR1 cells in each depth zone around Moore-Elford; (3) particle tracking on GBR1 (tracking/L0_gbr1_baseline) once the file structure and tracker version are known.

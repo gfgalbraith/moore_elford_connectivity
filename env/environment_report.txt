@@ -1,0 +1,125 @@
+== date ==
+Tue Dec 15 13:14:52 AEDT 2026
+== host ==
+gadi-login-03.gadi.nci.org.au
+== PROJECT/USER ==
+PROJECT=xe19 USER=gg1809
+== modules: compilers/mpi/netcdf/hdf5/python ==
+-------------------------- /apps/Modules/modulefiles ---------------------------
+intel-compiler-llvm/2022.0.0  intel-compiler/2019.4.243  
+intel-compiler-llvm/2022.1.0  intel-compiler/2019.5.281  
+intel-compiler-llvm/2022.2.0  intel-compiler/2020.0.166  
+intel-compiler-llvm/2023.0.0  intel-compiler/2020.1.217  
+intel-compiler-llvm/2023.2.0  intel-compiler/2020.2.254  
+intel-compiler-llvm/2024.0.2  intel-compiler/2020.3.304  
+intel-compiler-llvm/2024.2.0  intel-compiler/2021.1.1    
+intel-compiler-llvm/2024.2.1  intel-compiler/2021.2.0    
+intel-compiler-llvm/2025.0.4  intel-compiler/2021.3.0    
+intel-compiler-llvm/2025.1.1  intel-compiler/2021.4.0    
+intel-compiler-llvm/2025.2.0  intel-compiler/2021.5.0    
+intel-compiler-llvm/2025.3.2  intel-compiler/2021.6.0    
+intel-compiler-llvm/2026.0.0  intel-compiler/2021.7.0    
+intel-compiler-llvm/2026.1.1  intel-compiler/2021.8.0    
+intel-compiler/2019.3.199     intel-compiler/2021.10.0   
+-------------------------- /apps/Modules/modulefiles ---------------------------
+openmpi/2.1.6           openmpi/4.0.3-debug  openmpi/4.1.2        
+openmpi/2.1.6-debug     openmpi/4.0.4        openmpi/4.1.2-debug  
+openmpi/2.1.6-mt        openmpi/4.0.4-debug  openmpi/4.1.3        
+openmpi/2.1.6-mt-debug  openmpi/4.0.5        openmpi/4.1.3-debug  
+openmpi/3.0.4           openmpi/4.0.5-debug  openmpi/4.1.4        
+openmpi/3.0.4-debug     openmpi/4.0.6        openmpi/4.1.4-debug  
+openmpi/3.1.4           openmpi/4.0.6-debug  openmpi/4.1.5        
+openmpi/3.1.4-debug     openmpi/4.0.7        openmpi/4.1.5-debug  
+openmpi/4.0.1           openmpi/4.0.7-debug  openmpi/4.1.7        
+openmpi/4.0.1-debug     openmpi/4.1.0        openmpi/4.1.7-debug  
+openmpi/4.0.2           openmpi/4.1.0-debug  openmpi/5.0.5        
+openmpi/4.0.2-debug     openmpi/4.1.1        openmpi/5.0.8        
+openmpi/4.0.3           openmpi/4.1.1-debug  
+-------------------------- /apps/Modules/modulefiles ---------------------------
+netcdf/4.6.3       netcdf/4.7.1p          netcdf/4.7.4p  netcdf/4.9.0p  
+netcdf/4.6.3-i8r8  netcdf/4.7.3(default)  netcdf/4.8.0   netcdf/4.9.2   
+netcdf/4.6.3p      netcdf/4.7.3p          netcdf/4.8.0p  netcdf/4.9.2p  
+netcdf/4.7.1       netcdf/4.7.4           netcdf/4.9.0   
+-------------------------- /apps/Modules/modulefiles ---------------------------
+hdf5/1.8.21   hdf5/1.10.5   hdf5/1.10.7(default)  hdf5/1.12.1   hdf5/1.12.2   
+hdf5/1.8.21p  hdf5/1.10.5p  hdf5/1.10.7p          hdf5/1.12.1p  hdf5/1.12.2p  
+-------------------------- /apps/Modules/modulefiles ---------------------------
+python3-as-python  python3/3.9.2   python3/3.11.0  python3/3.12.13  
+python3/3.7.4      python3/3.10.0  python3/3.11.7  
+python3/3.8.5      python3/3.10.4  python3/3.12.1  
+-------------------------- /apps/Modules/modulefiles ---------------------------
+nco/4.7.7  nco/4.9.2  nco/5.0.5  
+-------------------------- /apps/Modules/modulefiles ---------------------------
+cdo/1.7.2  cdo/1.9.8  cdo/1.9.10  cdo/2.0.5  cdo/2.4.3  cdo/2.6.0  
+== allocation and quota ==
+
+Usage Report: Project=xe19 Period=2026.q4
+=============================================================
+    Grant:   250.00 KSU
+     Used:     5.89 KSU
+ Reserved:    25.00 SU 
+    Avail:   244.09 KSU    
+
+Storage Usage Report: Project=xe19
+=============================================================
+Filesystem        Used     iUsed    Allocation    iAllocation    
+gdata6        21.24 GiB    379.00     1.00 TiB       202.00 K
+scratch1       1.21 GiB   23.06 K     1.00 TiB       202.00 K
+=============================================================
+        
+--------------------------------------------------------------------------
+           fs       Usage      Quota      Limit   iUsage   iQuota   iLimit
+--------------------------------------------------------------------------
+   et4 scratch 168.81 TiB 195.31 TiB 196.31 TiB  9451052 12369000 12987450
+   fx3 scratch  20.00 KiB   1.00 KiB   1.00 KiB        5     1025     1025 Over size limit
+  ih54 scratch  41.07 GiB   1.00 TiB   1.05 TiB     2591   202000   212100
+  xp65 scratch 763.31 MiB     0.00 B     0.00 B    22368        0        0
+  xe19 scratch   1.21 GiB   1.00 TiB   1.05 TiB    23063   202000   212100
+   et4   gdata 561.36 TiB 590.00 TiB 619.50 TiB 16498261 33550000 35227500
+   fx3   gdata  43.15 TiB  65.43 TiB  68.70 TiB    18884  4741000  4978050
+  ih54   gdata 187.64 TiB 200.00 TiB 210.00 TiB  1871898 12369000 12987450
+  xp65   gdata   1.07 TiB   5.00 TiB   5.25 TiB   223108   599000   628950
+  xe19   gdata  21.24 GiB   1.00 TiB   1.05 TiB      470   202000   212100
+--------------------------------------------------------------------------
+== /g/data access (fx3 eReefs, ERA5 rt52, BARRA2 ob53) ==
+ls: cannot access '/g/data/rt52': No such file or directory
+ls: cannot access '/g/data/ob53': No such file or directory
+/g/data/fx3
+== eReefs GBR1 listing (if fx3 is readable) ==
+admin
+catalog
+gbr1_2.0
+gbr1_2.0_rivers
+gbr1_bgc_924
+gbr1_H2p0_Cq3pe1_Dhnd
+gbr4_2.0
+gbr4_2.0_rivers
+gbr4_bgc_GBR4_H2p0_B3p1_Cq3P_Dhnd
+gbr4_bgc_GBR4_H2p0_B3p1_Cq3R_Dhnd
+gbr4_H4p0_ABARRAr2_OBRAN2020_FG2Gv3_B4p2_Cq5b_Dhnd
+gbr4_H4p0_ABARRAr2_OBRAN2020_FG2Gv3_Dhnd
+license.txt
+readme.txt
+gbr1_all_2018-01-01.nc
+gbr1_exposure_maps_2015-09.nc
+gbr1_exposure_maps_2015-10.nc
+gbr1_exposure_maps_2015-11.nc
+gbr1_exposure_maps_2015-12.nc
+gbr1_exposure_maps_2016-01.nc
+gbr1_exposure_maps_2016-02.nc
+gbr1_exposure_maps_2016-03.nc
+gbr1_exposure_maps_2016-04.nc
+gbr1_exposure_maps_2016-05.nc
+gbr1_exposure_maps_2016-06.nc
+gbr1_exposure_maps_2016-07.nc
+gbr1_exposure_maps_2016-08.nc
+gbr1_exposure_maps_2016-09.nc
+gbr1_exposure_maps_2016-10.nc
+gbr1_exposure_maps_2016-11.nc
+gbr1_exposure_maps_2016-12.nc
+gbr1_exposure_maps_2017-01.nc
+gbr1_exposure_maps_2017-02.nc
+gbr1_exposure_maps_2017-03.nc
+== login-node internet check ==
+HTTP/2 200 
+HTTP/2 200 
