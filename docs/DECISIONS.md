@@ -15,4 +15,4 @@
 | 14 | Ocean boundary and tides | BRAN2020 / GBR1 / GBR4 output | Provisional: GBR1 (2014–2024) for the ocean boundary, including its tides; `et4/data/forcing/jhtide2/` only for checks or gaps | 2026-12-15 | BRAN2020 folder is empty. GBR1 is already on hand and covers the period. GBR1's sea level already contains the tides, so adding `jhtide2` on top would count them twice (corrected from an earlier suggestion). |
 | 8 | Release depths and times | | | | |
 | 9 | Larval competency/PLD settings | | | | |
-| 10 | Particle tracker | OceanParcels / OpenDrift | | | |
+| 10 | Particle tracker | OceanParcels / OpenDrift | Chosen (user, 2026-12-15): OceanParcels (Parcels v4), run offline on copied-out hourly output | 2026-12-15 | Parcels v4 has a documented CROCO workflow (`parcels.convert.croco_to_sgrid`, using `xroms`) that handles CROCO's terrain-following vertical grid, and it supports nested grids. Known issue: `xroms` 0.6.1 and `xgcm` 0.10.1 are incompatible, so pin versions (workaround in the tutorial). OpenDrift was not checked for CROCO support. Output frequency: hourly (user, 2026-12-15). |
