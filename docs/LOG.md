@@ -1,3 +1,64 @@
 # Lab log
+
 Record every download (URL, version, date), every compile (modules, flags),
 every run (config, git commit, job ID, core count, seconds per model day).
+
+## Handover (read this first)
+
+**Current status:** Level 0 (GBR1 depth-zone check). Data is linked, Python imports work, and script 01 has run. Script 02 has been run to produce `analysis/gbr1_zones.png` on Gadi, but its printed table has not yet been recorded here.
+
+**Next step:** Record the zone table from script 02. Then decide whether GBR1 (~1 km) can resolve the 30–60 m zone. If not, move to level 1 (CROCO idealised test).
+
+**Where things live:**
+- Code, scripts and docs: this GitHub repo, cloned on the Mac at `/Users/jc445452/Git_Repos/moore_elford_connectivity`.
+- Data, outputs and model runs: Gadi, at `/g/data/xe19/moore_elford` (user `gg1809`, project `xe19`). Not in git.
+- Keep outputs (PNGs, large files) out of git. Download them to the Mac when needed.
+
+**Working environment (repeat in each new Gadi terminal):**
+```bash
+cd /g/data/xe19/moore_elford
+module use /g/data/xp65/public/modules
+module load conda/analysis3
+export GBR1_FILE=/g/data/xe19/moore_elford/data/forcing/ereefs_gbr1/gbr1_2.0/gbr1_simple_2016-11-17.nc
+```
+
+**Rules for updating this log (for any person or AI):**
+- Add a dated entry for each step: the exact command, its key output, and any errors.
+- Update the Handover section (status, next step) whenever the status changes.
+- Record decisions in [DECISIONS.md](./DECISIONS.md), and keep the checklist in [CHECKLIST.md](./CHECKLIST.md) up to date.
+- The user is new to the terminal. Give commands one at a time, and explain each one briefly.
+
+## 2026-12-15 — Level 0: GBR1 check (Gadi, user gg1809, project xe19)
+
+### 1. Link GBR1 data (no copy)
+```bash
+ln -s /g/data/fx3/gbr1_2.0 data/forcing/ereefs_gbr1/gbr1_2.0
+ls data/forcing/ereefs_gbr1/gbr1_2.0 | head -3
+```
+- `ln -s` makes a symbolic link (shortcut) to the read-only fx3 folder. No data is copied.
+- To remove the link only: `rm data/forcing/ereefs_gbr1/gbr1_2.0` (no trailing slash, no `-r`).
+^
+### 2. Load Python environment (repeat in every new terminal)
+```bash
+module use /g/data/xp65/public/modules
+module load conda/analysis3
+python -c "import xarray, netCDF4, matplotlib; print('ok')"
+```
+- Result: `conda/analysis3-26.11` loaded; prints `ok`.
+
+### 3. Set the test file and inspect it
+```bash
+export GBR1_FILE=/g/data/xe19/moore_elford/data/forcing/ereefs_gbr1/gbr1_2.0/gbr1_simple_2016-11-17.nc
+python scripts/01_inspect_gbr1.py $GBR1_FILE
+```
+- Dimensions: `i=510`, `j=2389`, `k=44` (44 vertical layers, not the 48 noted earlier), `time=24` hourly steps.
+- Time range: 2016-11-16 14:00 to 2016-11-17 13:00.
+- Depth variable is `botz` (m), and coordinates are `longitude` and `latitude`. These match the script defaults, so no `--depth-var`/`--lon-var`/`--lat-var` flags are needed.
+
+### Next
+- Run the depth-zone counts script and save the plot into `analysis/`:
+  ```bash
+  python scripts/02_gbr1_depth_zone_counts.py $GBR1_FILE --png analysis/gbr1_zones.png
+  ```
+- Output image: `/g/data/xe19/moore_elford/analysis/gbr1_zones.png`. Open it from the VS Code Explorer under `analysis/`.
+- Record the printed zone table here once it has been run.
