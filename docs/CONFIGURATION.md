@@ -13,7 +13,7 @@ Layout is based on the numerical configuration table in Takeyasu et al. (2023), 
 | Grid (x × y × z) | TBD (read from file) | TBD | TBD | TBD (set in level 2) |
 | Horizontal grid size | ~1 km | ~250 m | ~50 m | Planned |
 | Baroclinic time step | n/a | TBD | TBD | TBD (set from stability tests) |
-| Lateral boundary conditions | n/a | GBR1, daily files | Level 3 output, 2-hourly (TBD) | Provisional (DECISIONS row 14) |
+| Lateral boundary conditions | n/a | GBR1, daily files, regridded to a regular grid (DECISIONS rows 14, 17) | Level 3 output, 2-hourly (TBD) | Provisional (DECISIONS rows 14, 17) |
 | Surface wind | n/a | BARRA-C2 hourly (~1.5 km), BARRA-R2 fallback | same | Provisional (DECISIONS row 7) |
 | Tides | included in GBR1 sea level | from parent | from parent | `jhtide2` for checks only (DECISIONS row 14) |
 | Bathymetry | n/a | gbr30 (30 m) | gbr30 (30 m) | Decided (DECISIONS rows 11, 13) |

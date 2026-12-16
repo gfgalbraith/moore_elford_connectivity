@@ -29,5 +29,6 @@
 - [ ] L0 step 3: particle tracking on GBR1 (releases at ~2 m and ~40 m), baseline connectivity
 - [ ] L1: bundled idealised case compiles and runs; benchmark on 1/10/40 cores
 - [ ] L2: idealised reef-slope case runs stably at 50 m
+- [ ] L3: regrid one GBR1 day with `scripts/03_regrid_gbr1.py`, check NaN fractions, then build the initial and boundary files from the regridded set (DECISIONS row 17)
 - [ ] L3: 250 m real nest runs for a few model days; compare against eReefs
 - [ ] L4: 50 m production nest

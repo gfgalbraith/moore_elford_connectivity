@@ -95,7 +95,7 @@ These came out of reviewing our conversation and the files. They correct things 
 1. **Set the domain.** Choose the nest box and check its open edges sit in deep water (deeper than about 80 m), away from the reefs.
 2. **Build the bathymetry.** Crop the gbr30 tile to the box, check for gaps, and check the reef tops against the 3DGBR shapes.
 3. **Build the grid.** Turn the depth map into a model grid of about 250 m cells, with layers that follow the seabed.
-4. **Prepare the boundary.** Take GBR1 output along the nest's open edges, so the nest gets its edge values from GBR1 (one-way nesting).
+4. **Prepare the boundary.** Take GBR1 output along the nest's open edges, so the nest gets its edge values from GBR1 (one-way nesting). GBR1 sits on a curved grid, and the CROCO tools can't read its time and depth layers directly. So we first copy one GBR1 file onto a regular grid around the nest (`scripts/03_regrid_gbr1.py`). It keeps every time step and depth level, and we check the result before using it (DECISIONS row 17).
 5. **Prepare the forcing.** Cut the BARRA-C2 weather data to the box and time period, and check the variables we need.
 6. **Run and check the model.** Start with the test case (level 1), then the synthetic reef (level 2), then the real 250 m nest (level 3). Check the water levels against the GBR1 sea-level point and the GBR4 time series, and check for unstable steep slopes.
 7. **Release larvae.** Choose the release times, depths and reefs. Run the particle tracker and record where each larva ends up.

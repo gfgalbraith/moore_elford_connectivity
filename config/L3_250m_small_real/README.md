@@ -1,4 +1,11 @@
-Level 3: ~250 m nest around Moore-Elford, real gbr30 + eReefs boundaries, a few model days.
+Level 3: ~250 m nest around Moore-Elford, with GBR1 (eReefs) boundaries regridded to a regular grid (DECISIONS row 17), a few model days.
+
+Boundary and initial files (DECISIONS row 17):
+
+- Source: daily GBR1 files `gbr1_simple_YYYY-MM-DD.nc` in `data/forcing/ereefs_gbr1/gbr1_2.0/`.
+- Regrid: `scripts/03_regrid_gbr1.py <source> <output>` cuts the box lon 145.9–146.8, lat −17.3 to −16.6, and writes a regular lon/lat grid at the source spacing. It keeps time and depth, and interpolates each slice linearly. Output goes to `data/forcing/gbr1_regular/`.
+- Why: croco_pytools' `ereefs_gbr1` reader only regrids 2D variables on irregular grids. Without this step, `make_ini.py` fails because `eta`, `temp`, `salt`, `u` and `v` are skipped.
+- Status: one-day test (2020-09-15) pending. `ibc.ini` will point at the regridded files (prefix `gbr1_regular`) only after the test passes.
 
 Run periods (from [DECISIONS.md](../../docs/DECISIONS.md) row 3):
 

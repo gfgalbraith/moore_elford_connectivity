@@ -224,3 +224,14 @@ Read this first when picking up. It records the state of the work and the next s
 - Ask NCI about bonus time and xe19 storage after 31 Dec 2026.
 - `docs/CONFIGURATION.md` still has TBD rows for the L3 grid, timestep and boundary conditions. Update them as each is set.
 - Local changes to `docs/LOG.md`, `docs/DECISIONS.md` and `docs/CONFIGURATION.md` are not committed. Commit only when asked, with the Copilot co-author trailer. Never commit `docs/.Rhistory`.
+
+### L3 boundary: ibc.ini validation and GBR1 regrid decision (2026-12-16)
+
+- Ran `make_ini.py` on Gadi with `runs/L3_250m_build/ibc.ini` (from `origin/main`) under `conda/analysis3-26.10`. First run failed config validation: missing `[Zoom_Options]` and `ibc_file_ssh/u/v` (`Modules/config_tools.py` ~160–195). Fixed in `87ccb55` (`is_zoom`/`is_agrif` False, `agrif_level` 0; `ibc_file_*` = `gbr1_simple`).
+- Second run passed validation and read the GBR1 file, but failed with `Variable 'ssh' expected as 'eta' not found`. Only `botz` survived. Cause: `_regrid_to_regular` in `Modules/input_class.py` (~line 92) keeps only variables with dims equal to `(latitude, longitude)`. GBR1 `eta` is `(time, j, i)` and `temp`, `salt`, `u`, `v` are `(time, k, j, i)`.
+- Decision (DECISIONS row 17): pre-regrid GBR1 once with `scripts/03_regrid_gbr1.py` (`a4c3e99`), instead of patching the shared croco_pytools tool. Linear interpolation, box lon 145.9–146.8, lat −17.3 to −16.6.
+- Docs updated (not committed): DECISIONS row 17, EXPERIMENT_GUIDE step 4, CONFIGURATION lateral boundary row, CHECKLIST L3 items, L3 README header and forcing-prep section.
+- Next: run the script on `gbr1_simple_2020-09-15.nc` on Gadi (output `data/forcing/gbr1_regular/`), check NaN fractions and variable dims, then point `ibc.ini` at the regridded files and rerun `make_ini.py`.
+- Regrid test started on Gadi (`gadi-login-06`, `python3 scripts/03_regrid_gbr1.py` with `tee` to `runs/L3_250m_build/regrid_test.log`). It was still running at 13:21. The script was checked on `gadi-login-07` (`ps` showed nothing, `gbr1_regular/` empty), but `ps` only shows the node you are logged into, so this doesn't confirm the job had stopped. Result pending.
+- Manuscript skeleton created at `manuscript/MANUSCRIPT.md` (Coral Reefs target). Introduction is bullet points, Methods is a first draft, Results, Discussion and Abstract are empty. Citations are unverified. Not committed.
+- Open conflict: CONFIGURATION.md lists 2-hourly output for Level 4 and the L3 README lists 6-hourly for Level 3. Resolve before the Methods are final.
