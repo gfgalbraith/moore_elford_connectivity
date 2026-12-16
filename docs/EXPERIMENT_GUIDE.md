@@ -49,6 +49,22 @@ Some biology is unknown for the deeper reefs, so we state these assumptions up f
 
 Row 16 in [DECISIONS.md](./DECISIONS.md) holds these assumptions, and row 8 holds the release design.
 
+## How the level 3 run is set up
+
+These are the main `croco.in` settings for the 250 m run, with the starting values from the template. They're provisional until a short test run checks the time step. The model counts output frequencies in time steps, so changing the time step means recalculating them.
+
+| Setting | Template value | Level 3 value | What it means |
+|---|---|---|---|
+| Period | 2000-01-01 to 2000-02-01 | 2020-09-15 to 2021-02-01 (139 days) | Covers the baseline run through 31 Jan 2021. |
+| Time step (`dt`) | 3600 s | 60 s | How often the model updates the water. A 250 m grid needs a shorter step than 1 km. |
+| Number of steps (`NTIMES`) | 720 | 200160 | 139 days at 60 s per step. |
+| Barotropic substeps (`NDTFAST`) | 60 | 60 | Fast sub-steps for the surface waves, so they stay stable. |
+| Restart files (`NRST`) | 720 steps | 1440 steps (1 day) | Saves the model state each day, so a crashed run can resume. |
+| History output (`NWRT`) | 72 steps | 360 steps (6 h) | Saves the full fields every 6 hours. This is the planned source for the level 4 nest's edges (not yet confirmed). |
+| Averages (`NAVG`) | 72 steps | 1440 steps (1 day) | Saves daily averages. |
+
+The history output is the largest cost. Six-hourly fields for 139 days need to be checked against the xe19 storage quota before the full run.
+
 ## The parts of the experiment
 
 | Part | What it is | What it does for us | Where it lives |
