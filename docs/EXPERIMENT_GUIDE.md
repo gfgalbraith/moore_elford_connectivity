@@ -29,6 +29,15 @@ GBR1 (about 1 km, already run by CSIRO)
 - **Why two steps?** Going from 1 km straight to 50 m is a 20-fold jump in resolution, which is too large for one nest to handle well. The 250 m step is an intermediate size.
 - **Unconfirmed:** the records say the level 4 nest is "from parent" but don't say whether that parent is the level 3 nest or GBR1. The chain above assumes the level 3 nest. Confirm this before building level 4.
 
+## Which years we model
+
+Coral larvae are released during the spawning season, which on the central Great Barrier Reef is roughly October to December. The model must cover that season, plus the weeks it takes larvae to drift, and start early enough for the currents to settle.
+
+- **Baseline run: 2020-09-15 to 2021-01-31.** This is a normal year, with minor bleaching and no prolonged heat stress. It is the run we check the model against.
+- **Comparison run: 2021-09-15 to 2022-01-31.** Water was unusually warm during the 2021 spawning, so this shows how the connectivity result changes under heat stress.
+
+We don't use a year where bleaching or a cyclone hit after the spawning window, since that wouldn't test the spawning signal. The full reasoning, and the checks still to do, are in [DECISIONS.md](./DECISIONS.md) (row 3).
+
 ## The parts of the experiment
 
 | Part | What it is | What it does for us | Where it lives |
