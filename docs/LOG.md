@@ -235,3 +235,9 @@ Read this first when picking up. It records the state of the work and the next s
 - Regrid test started on Gadi (`gadi-login-06`, `python3 scripts/03_regrid_gbr1.py` with `tee` to `runs/L3_250m_build/regrid_test.log`). It was still running at 13:21. The script was checked on `gadi-login-07` (`ps` showed nothing, `gbr1_regular/` empty), but `ps` only shows the node you are logged into, so this doesn't confirm the job had stopped. Result pending.
 - Manuscript skeleton created at `manuscript/MANUSCRIPT.md` (Coral Reefs target). Introduction is bullet points, Methods is a first draft, Results, Discussion and Abstract are empty. Citations are unverified. Not committed.
 - Open conflict: CONFIGURATION.md lists 2-hourly output for Level 4 and the L3 README lists 6-hourly for Level 3. Resolve before the Methods are final.
+
+### Regrid speed-up and initial-file check (2026-12-16)
+
+- `make_ini.py` second run (with `time` and `-u`) wrote `forcing/L3_250m/croco_ini_ereefs_gbr1_Y2020M09.nc`. The "no good data in this layer" warnings for levels 0–9 are expected, since the deepest input levels are NaN. Checks: no NaN in any field. `zeta` −0.35 to −0.29 m. `temp` 3.5–29.6 °C (the 3.5 °C minimum is at depth and is not yet checked). `salt` 34.4–36.2. `u` −0.92 to 1.08, `v` −1.44 to 1.49 m/s. Accepted for now.
+- Regrid script sped up (not yet committed): the triangulation and barycentric weights are computed once per day and applied to every slice. This gives the same linear interpolation as `griddata`. Checked on a synthetic curvilinear grid with NaNs: max difference 6e-16 and identical NaN masks. Output is limited to `KEEP_VARS` (`eta`, `u`, `v`, `temp`, `salt`, `botz`) and written as float32 (about half the size). The variable list must be checked against the reader's needs in `readers.jsonc` on Gadi before the 139-day run.
+- Still to do: re-run the one-day regrid on Gadi and compare with `regrid_test2`. Then time it and size the PBS job.
