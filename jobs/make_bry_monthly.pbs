@@ -1,0 +1,50 @@
+#!/bin/bash
+# Build one monthly segment of the L3 boundary file with make_bry.py.
+# Each segment has its own config (written to scratch/make_bry_monthly/<seg>/)
+# and writes its own croco_bry_*_Y<yyyy>M<mm>.nc, so the five run in parallel.
+#
+# Submit from the repo root on Gadi, one job per segment:
+#   for s in sep oct nov dec jan; do qsub -v SEG=$s jobs/make_bry_monthly.pbs; done
+#PBS -P xe19
+#PBS -q normal
+#PBS -N make_bry_monthly
+#PBS -l ncpus=1
+#PBS -l mem=16GB
+#PBS -l walltime=02:00:00
+#PBS -l storage=gdata/xe19+gdata/xp65
+#PBS -l wd
+#PBS -j oe
+
+set -euo pipefail
+
+case "${SEG:?set SEG with qsub -v SEG=sep|oct|nov|dec|jan}" in
+  sep) SY=2020 SM=9  SD=14 SH=14 EY=2020 EM=9  ED=30 EH=23 ;;
+  oct) SY=2020 SM=10 SD=1  SH=0  EY=2020 EM=10 ED=31 EH=23 ;;
+  nov) SY=2020 SM=11 SD=1  SH=0  EY=2020 EM=11 ED=30 EH=23 ;;
+  dec) SY=2020 SM=12 SD=1  SH=0  EY=2020 EM=12 ED=31 EH=23 ;;
+  jan) SY=2021 SM=1  SD=1  SH=0  EY=2021 EM=1  ED=31 EH=13 ;;
+  *) echo "unknown SEG: $SEG" >&2; exit 1 ;;
+esac
+
+ROOT=$(pwd)
+OUTDIR="${ROOT}/scratch/make_bry_monthly/${SEG}"
+mkdir -p "${OUTDIR}"
+INI="${OUTDIR}/ibc_${SEG}.ini"
+
+# Only the [Times] block is changed; everything else comes from the main config.
+sed -e "/\[Times\]/,/^\[/{
+s/^Ystart = .*/Ystart = ${SY}/
+s/^Mstart = .*/Mstart = ${SM}/
+s/^Dstart = .*/Dstart = ${SD}/
+s/^Hstart = .*/Hstart = ${SH}/
+s/^Yend = .*/Yend = ${EY}/
+s/^Mend = .*/Mend = ${EM}/
+s/^Dend = .*/Dend = ${ED}/
+s/^Hend = .*/Hend = ${EH}/
+}" "${ROOT}/config/L3_250m_small_real/ibc.ini" > "${INI}"
+
+module use /g/data/xp65/public/modules
+module load conda/analysis3-26.10
+
+cd tools/croco_pytools/prepro
+time python3 -u make_bry.py "${INI}"
