@@ -1,0 +1,36 @@
+#!/bin/bash
+# Regrid daily GBR1 files for the L3 run (2020-09-15 to 2021-01-31, 139 days).
+# One array subjob per day. Days whose output already exists are skipped, so a
+# failed day can be resubmitted on its own, e.g. qsub -J 45-45 from the repo root.
+#
+# Submit from the repo root on Gadi:
+#   qsub jobs/regrid_gbr1_L3.pbs
+#PBS -P xe19
+#PBS -q normal
+#PBS -N regrid_gbr1
+#PBS -J 1-139
+#PBS -l ncpus=1
+#PBS -l mem=16GB
+#PBS -l walltime=02:00:00
+#PBS -l storage=gdata/xe19+gdata/xp65
+#PBS -l wd
+#PBS -j oe
+
+set -euo pipefail
+
+START_DATE=2020-09-15
+DAY=$(date -d "${START_DATE} +$((PBS_ARRAY_INDEX - 1)) day" +%F)
+SRC=data/forcing/ereefs_gbr1/gbr1_2.0/gbr1_simple_${DAY}.nc
+DST=data/forcing/gbr1_regular/gbr1_regular_${DAY}.nc
+
+if [[ -s "${DST}" ]]; then
+    echo "Skipping ${DAY}: ${DST} already exists"
+    exit 0
+fi
+
+module use /g/data/xp65/public/modules
+module load conda/analysis3-26.10
+
+mkdir -p data/forcing/gbr1_regular
+echo "Regridding ${DAY}: ${SRC} -> ${DST}"
+time python3 -u scripts/03_regrid_gbr1.py "${SRC}" "${DST}"
