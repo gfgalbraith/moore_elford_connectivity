@@ -73,6 +73,10 @@ def regrid_gbr1(src, dst):
     coords["latitude"] = ("latitude", lat_reg, {"units": "degrees_north"})
     coords["longitude"] = ("longitude", lon_reg, {"units": "degrees_east"})
     out = xr.Dataset(out_vars, coords=coords, attrs=ds.attrs)
+    # The reader renames the zc coordinate to depth, so zc must also be the dimension name.
+    zc = out["zc"]
+    out = out.drop_vars("zc").rename_dims({"k": "zc"})
+    out = out.assign_coords(zc=("zc", zc.values, zc.attrs))
     for c in keep:
         out[c].encoding = dict(ds[c].encoding)
     out.to_netcdf(dst)
