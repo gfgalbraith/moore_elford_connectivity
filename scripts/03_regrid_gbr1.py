@@ -1,0 +1,89 @@
+#!/usr/bin/env python3
+"""Regrid one daily eReefs GBR1 file from its curvilinear (j, i) grid onto a
+regular longitude/latitude grid, keeping time and depth (zc) dimensions.
+
+Usage:
+    python scripts/03_regrid_gbr1.py <source-gbr1-file.nc> <output-file.nc>
+
+Only the box around the L3 domain is kept. Grid spacing is the median source
+spacing, so the regular grid is about as fine as the original. Each time and
+depth slice is interpolated with linear triangulation. Output variables keep
+their names, so the croco_pytools ereefs_gbr1 reader can read the file.
+"""
+import sys
+
+import numpy as np
+import xarray as xr
+from scipy.interpolate import griddata
+
+LON_BOUNDS = (145.9, 146.8)
+LAT_BOUNDS = (-17.3, -16.6)
+
+
+def regrid_gbr1(src, dst):
+    ds = xr.open_dataset(src)
+
+    lon = ds["longitude"].values
+    lat = ds["latitude"].values
+    in_box = (
+        (lon >= LON_BOUNDS[0]) & (lon <= LON_BOUNDS[1])
+        & (lat >= LAT_BOUNDS[0]) & (lat <= LAT_BOUNDS[1])
+    )
+    rows = np.where(in_box.any(axis=1))[0]
+    cols = np.where(in_box.any(axis=0))[0]
+    ds = ds.isel(j=slice(rows[0], rows[-1] + 1), i=slice(cols[0], cols[-1] + 1))
+
+    lon = ds["longitude"].values
+    lat = ds["latitude"].values
+    dlon = np.nanmedian(np.abs(np.diff(lon, axis=1)))
+    dlat = np.nanmedian(np.abs(np.diff(lat, axis=0)))
+    lon_reg = np.arange(LON_BOUNDS[0], LON_BOUNDS[1] + dlon / 2, dlon)
+    lat_reg = np.arange(LAT_BOUNDS[0], LAT_BOUNDS[1] + dlat / 2, dlat)
+    lon_grid, lat_grid = np.meshgrid(lon_reg, lat_reg)
+    points = np.column_stack([lon.ravel(), lat.ravel()])
+    print(f"Source subset: j={ds.sizes['j']} i={ds.sizes['i']}")
+    print(f"Target grid: nlon={lon_reg.size} nlat={lat_reg.size} "
+          f"dlon={dlon:.5f} dlat={dlat:.5f}")
+
+    out_vars = {}
+    for name, var in ds.data_vars.items():
+        if not {"j", "i"} <= set(var.dims):
+            continue
+        other = [d for d in var.dims if d not in ("j", "i")]
+        arr = var.transpose(*other, "j", "i").values
+        flat = arr.reshape((-1,) + arr.shape[-2:])
+        regridded = np.stack([
+            griddata(points, slab.ravel(), (lon_grid, lat_grid), method="linear")
+            for slab in flat
+        ])
+        regridded = regridded.reshape(arr.shape[:-2] + lon_grid.shape)
+        attrs = {k: v for k, v in var.attrs.items() if k != "coordinates"}
+        out_vars[name] = xr.DataArray(
+            regridded, dims=other + ["latitude", "longitude"], attrs=attrs
+        )
+        nan_frac = np.isnan(regridded).mean()
+        print(f"  {name:16s} dims={other + ['latitude', 'longitude']} "
+              f"NaN fraction={nan_frac:.3f}")
+
+    keep = [
+        c for c in ds.coords
+        if c not in ("longitude", "latitude") and set(ds[c].dims).isdisjoint({"i", "j"})
+    ]
+    coords = {c: ds[c] for c in keep}
+    coords["latitude"] = ("latitude", lat_reg, {"units": "degrees_north"})
+    coords["longitude"] = ("longitude", lon_reg, {"units": "degrees_east"})
+    out = xr.Dataset(out_vars, coords=coords, attrs=ds.attrs)
+    for c in keep:
+        out[c].encoding = dict(ds[c].encoding)
+    out.to_netcdf(dst)
+    print(f"Wrote {dst}")
+
+
+def main():
+    if len(sys.argv) != 3:
+        sys.exit(__doc__)
+    regrid_gbr1(sys.argv[1], sys.argv[2])
+
+
+if __name__ == "__main__":
+    main()
