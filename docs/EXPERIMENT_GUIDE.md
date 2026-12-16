@@ -38,6 +38,17 @@ Coral larvae are released during the spawning season, which on the central Great
 
 We don't use a year where bleaching or a cyclone hit after the spawning window, since that wouldn't test the spawning signal. The full reasoning, and the checks still to do, are in [DECISIONS.md](./DECISIONS.md) (row 3).
 
+## Assumptions we make
+
+Some biology is unknown for the deeper reefs, so we state these assumptions up front. The model can't test them, so any result that depends on them is untested.
+
+- **Same spawning time at all depths.** We assume the 30–60 m corals spawn on the same nights as the shallow corals. Their spawning timing is not known.
+- **Same gamete output.** Each colony produces the same number of larvae, at any depth.
+- **No bleaching effect.** We assume bleaching in 2020–2022 did not change spawning or output at any depth. We don't know whether deep corals bleached.
+- **Equal releases.** Each depth zone releases the same number of larvae per source reef. The results therefore show where larvae go, not how many settle. Comparisons are between pathways (for example, deep to deep versus deep to shallow).
+
+Row 16 in [DECISIONS.md](./DECISIONS.md) holds these assumptions, and row 8 holds the release design.
+
 ## The parts of the experiment
 
 | Part | What it is | What it does for us | Where it lives |
