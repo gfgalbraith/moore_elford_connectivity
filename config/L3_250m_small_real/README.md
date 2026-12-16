@@ -20,7 +20,7 @@ Particle settings (from DECISIONS row 9):
 
 Run settings (`croco.in`, from the template in `runs/L3_250m_build`; starting values to confirm in a short test):
 
-- Period: start 2020-09-15 00:00:00, end 2021-02-01 00:00:00 (covers all of 31 Jan 2021). 139 days.
+- Period: all model times are UTC. Start 2020-09-14 14:00:00 UTC (= 15 Sep 00:00 AEST), end 2021-01-31 14:00:00 UTC (= 1 Feb 00:00 AEST). The GBR1 daily files store UTC times, so boundaries and the initial file use the same clock. 139 days.
 - Time step: dt = 60 s, NDTFAST = 60, so NTIMES = 200160.
 - Restart every 1 day: NRST = 1440 steps (DT_RST = 24 h).
 - History every 6 h: NWRT = 360 steps (DT_HIS = 6 h). The template's NWRT = 72 is 72 steps, which is 72 min at dt = 60 s, so it must change. L4 boundaries need the 6-hourly history; check storage against the xe19 quota.
