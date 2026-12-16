@@ -136,7 +136,8 @@ python scripts/01_inspect_gbr1.py $GBR1_FILE
   - Tides: GBR1 already includes them, so `jhtide2` is only for checks or gaps (row 14).
   - The paper link is a 2024 Scientific Reports article. The "Ani et al. 2021" attribution is still unchecked.
 - Next: confirm CROCO (row 1), then start level 1 (CROCO idealised test on Gadi).
-- 2026-12-15: Added [CONFIGURATION.md](./CONFIGURATION.md), a living table of model settings by nest level (modelled on Takeyasu et al. 2023, Table 1). Each setting now carries a status (decided, provisional, TBD).
+module load conda/analysis3-26.10
+python -c "import xarray as xr; ds = xr.open_dataset('/g/data/xe19/moore_elford/data/bathy/gbr30/gbr30_wide_subset.nc').sortby('lat'); ds.to_netcdf('/g/data/xe19/moore_elford/data/bathy/gbr30/gbr30_wide_subset_asc.nc'); print('lat first/last:', float(ds.lat[0]), float(ds.lat[-1])); print('depth min/max:', float(ds.Band1.min()), float(ds.Band1.max()))"- 2026-12-15: Added [CONFIGURATION.md](./CONFIGURATION.md), a living table of model settings by nest level (modelled on Takeyasu et al. 2023, Table 1). Each setting now carries a status (decided, provisional, TBD).
 - 2026-12-15: Added a TBD row for the biological time scale (larval duration and release timing) to CONFIGURATION.md. It will be set once a target species is chosen, likely a depth-generalist coral that can spawn across shallow and deep zones.
 - 2026-12-15: Open-boundary check on gbr30 tile B. West (146.05) and south (−17.15) edges of the wide box are on the shelf (22–50 m). East edge at 146.40 is partly shallow (10–301 m). The 60 m contour is near lon 146.45–146.50, and depths reach about 80 m near 146.55. Decision: extend the east edge to about 146.60 so it sits in deep water. West and south edges stay as a known limitation (test for spurious currents at L2). DECISIONS row 5 updated. Depth threshold (60 m or 80 m) still to agree.
 - 2026-12-15: Decisions: CROCO confirmed as the model (DECISIONS row 1; CONFIGURATION.md updated). Open-boundary depth threshold set to 80 m (row 5). Sudbury's southern extent checked and accepted (row 12). Next: `ncdump` of the GBR4 wind file, then CROCO on Gadi.
@@ -168,3 +169,58 @@ python scripts/01_inspect_gbr1.py $GBR1_FILE
 - Particle tracker chosen: OceanParcels (Parcels v4), run offline on copied-out output. Hourly velocity output (DECISIONS row 10). Parcels has a documented CROCO conversion workflow (`croco_to_sgrid`, using `xroms`) and nested-grid support. Pin `xroms` and `xgcm` versions (known incompatibility, 0.6.1 vs 0.10.1). OpenDrift not checked for CROCO support.
 - Budget on Gadi (`nci_account -P xe19`, 2026.q4): grant 250 KSU, used 5.89 KSU, available 244.09 KSU. Storage: gdata6 22.61 GiB used of 1 TiB; scratch1 1.21 GiB used of 1 TiB. The 2027.q1 allocation is not expected, so the production runs must finish within 2026.q4.
 - Module check: `netcdf/4.9.2` loads no compiler, so pair it with `intel-compiler/2021.10.0` and `intel-mpi/2021.10.0`. Intel MPI conflicts with OpenMPI. The `nf-config 4.6.1` result was from outside the module and must be rechecked after loading `netcdf/4.9.2`. Next: verify the module load and `libnetcdff`, then build CROCO at Level 1.
+
+### CROCO setup, Fortran tools and L3 grid build (2026-12-15)
+- CROCO v2.1.3 cloned to `/g/data/xe19/moore_elford/CROCO`. croco_pytools cloned to `/g/data/xe19/moore_elford/tools/croco_pytools`.
+- Level 1 VORTEX test built and run serially in `/g/data/xe19/moore_elford/runs/level1_vortex` (job 186922644, 600 steps, about 12 s).
+- Fortran tools (`prepro/Modules/tools_fort_routines`) built with `module load gcc/13.2.0`, `F90=gfortran FC=gfortran`, and `-fopenmp` removed from the f2py flags (the `C$` OpenMP sentinel lines otherwise fail to compile). Output: `toolsf.cpython-312-x86_64-linux-gnu.so`. Flags are passed on the command line, so `Makedefs` is unchanged.
+- Bathymetry: gbr30 subset written to `/g/data/xe19/moore_elford/data/bathy/gbr30/` (`gbr30_wide_subset.nc`, `gbr30_wide_subset_asc.nc` with ascending latitude, `gbr30_etopo1_style.nc`).
+- Python environment: the documented `croco_pyenv` build from `env.yml` was killed on the login node (exit 137, out of memory during the solve). Compute nodes have no internet, so they can't build it either. The shared `conda/analysis3-26.10` module works, with `pyinterp` added to the user site-packages (`pip install --user --no-deps pyinterp nanobind-backend`). See DECISIONS row 15.
+- Login nodes: after loading the conda module, use `python3`. A bare `python` on a fresh login shell refuses to run scripts.
+- `make_grid.py` on `L3_grid.ini` ran with exit 0 and wrote `/g/data/xe19/moore_elford/grids/L3_250m/croco_grd.nc` (5.1 MB). The smoothing converged with `rx_max` about 0.2000, which meets the r-factor target of 0.2.
+- Grid check on `croco_grd.nc` (2026-12-15): `xi_rho` 236, `eta_rho` 180 (`xi_u` 235, `eta_v` 179). Depth 2.0 to 1420.4 m (hmin 2 respected). Wet fraction 1.0 (`mask_rho` all wet, no land cells). Lon 146.048 to 146.602, lat -17.151 to -16.749. The `spherical` flag is stored as a variable.
+- Resolved: `L3_grid.ini` has `npoints_x = 234` and `npoints_y = 178`. The file's `xi_rho` 236 and `eta_rho` 180 are these plus the two boundary points, so `LLm0` = 234 and `MMm0` = 178 in `param.h` (CROCO: `xi_rho = LLm0 + 2`). Confirm when `param.h` is set.
+- `spherical` is a variable in the file (`char spherical(one)`), not a global attribute. Its value has not been printed.
+- Decided (user, 2026-12-15): keep the domain as built. Max depth 1420 m is accepted, since connectivity is confined to the Moore cluster. Recorded in DECISIONS row 5.
+
+### Handoff: where we stopped (2026-12-15, evening)
+Read this first when picking up. It records the state of the work and the next steps.
+
+**Goal recap:** larval connectivity inside the Moore cluster. Larvae are released from 60 m reef areas, tracked on the shelf, and checked for moves between shallow and deep reefs. Off-shelf grid cells exist only to provide open-boundary conditions. Chain: GBR1 (eReefs) → L3 at 250 m (built from GBR1, no zoom) → L4 at 50 m (offline one-way zoom from L3). Model is CROCO; particles are tracked with OceanParcels offline (DECISIONS rows 1, 2, 10). Allocation 2026.q4 ends 31 Dec 2026, so production must finish this quarter.
+
+**Done:**
+- L3 grid built on Gadi: `/g/data/xe19/moore_elford/grids/L3_250m/croco_grd.nc`, from `L3_grid.ini`. Checked: 236 × 180 rho points (interior 234 × 178 → `LLm0`=234, `MMm0`=178), depth 2–1420 m, all wet.
+- Fortran tools and Python env for croco_pytools are working (see the section above).
+- Level 1 VORTEX build and run succeeded in `/g/data/xe19/moore_elford/runs/level1_vortex`. This is the reference build. Do not edit it.
+- L3 build directory created: `/g/data/xe19/moore_elford/runs/L3_250m_build/`. It holds unedited copies of `cppdefs.h`, `param.h`, `jobcomp`, and `croco.in.template`. The `Compile/` directory was not copied.
+
+**Edits in `runs/L3_250m_build/` (applied and confirmed by grep on 2026-12-16):**
+- `cppdefs.h`:
+  - line 30: `#define VORTEX` → `#undef VORTEX`
+  - line 56: `#undef REGIONAL` → `#define REGIONAL`
+  - line 72: `# define BENGUELA_LR` → `# define L3_250M`
+  - line 75: `# undef MPI` → `# define MPI`
+- `param.h`:
+  - insert after the GIBRALTAR_VHR5 `parameter` line (about line 200), before `# else`: `# elif defined L3_250M` and `parameter (LLm0=234, MMm0=178, N=32)`
+  - line 256: `NP_XI=1, NP_ETA=4` → `NP_XI=6, NP_ETA=2` (12 cores, about 39 × 89 points per tile)
+- Verify with: `grep -n "VORTEX\|REGIONAL\|L3_250M\|define MPI" cppdefs.h` and `grep -n "L3_250M\|NP_XI=" param.h`.
+
+**Compile status:** the 2026-12-15 build (18:48) used the unedited VORTEX configuration. It is NOT an L3 build and must not be used. The L3 rebuild (started 2026-12-16 about 11:54, run under `nohup`) finished with "CROCO is OK", no errors and no warnings. `croco` is 1704256 bytes (the old VORTEX binary was 1129280), and it links Intel MPI. The `croco` file's timestamp (13:04) is ahead of the local clock, so the Gadi clock or timezone may differ; this is not a build problem. Module set used: `intel-compiler/2021.10.0`, `intel-mpi/2021.10.0`, `netcdf/4.9.2`. Source: `/g/data/xe19/moore_elford/CROCO/OCEAN`, passed to `jobcomp` with `--src`. Its default `../croco/OCEAN` is wrong from this folder.
+
+**Next steps, in order:**
+1. Done: the L3 compile succeeded (2026-12-16).
+2. Write `readers.jsonc` for GBR1 (check variable names with `ncdump -h`) and `ibc.ini` for L3, with `Sigma_Params` matching `param.h` (N=32, hc=200, theta_s 7, theta_b 2).
+3. Check the TPXO filenames on Gadi before writing `tides.ini`. GBR1 already has tides, so tides may not be needed (DECISIONS row 14).
+4. Set up surface forcing: BARRA-C2 for wind, temperature, humidity, pressure, precipitation, cloud, and shortwave (`swr_dif` + `swr_dir`). Longwave is a bulk formula from cloud, air temperature and humidity (DECISIONS row 7). ERA5 longwave is a cross-check only if the rt52 request is granted. Check `cdsapi` in the shared env before any download.
+5. Check whether any river mouth lies inside the L3 domain. This decides whether `make_rivers` is needed.
+6. Decide the L3 history output frequency. It sets the L4 boundary forcing.
+7. Write the PBS job script, then benchmark 12, 24 and 40 cores. Keep tiles at least about 20 × 20 points.
+8. Run a short L3 test. Check spurious currents at the west and south open edges, which lie on the shelf (DECISIONS row 5).
+
+**Housekeeping:**
+- Delete the incomplete `/g/data/xe19/moore_elford/envs/croco_pyenv` folder when it's no longer needed. The logs in `envs/` can go with it.
+- `~/.local` has user-installed `pyinterp` 2026.11.0 and `nanobind-backend` 1.0.0. These are needed for `make_grid.py`.
+- DECISIONS rows 3, 8 and 9 are still blank.
+- Ask NCI about bonus time and xe19 storage after 31 Dec 2026.
+- `docs/CONFIGURATION.md` still has TBD rows for the L3 grid, timestep and boundary conditions. Update them as each is set.
+- Local changes to `docs/LOG.md`, `docs/DECISIONS.md` and `docs/CONFIGURATION.md` are not committed. Commit only when asked, with the Copilot co-author trailer. Never commit `docs/.Rhistory`.
