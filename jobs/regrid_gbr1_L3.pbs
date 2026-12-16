@@ -9,6 +9,7 @@
 #PBS -q normal
 #PBS -N regrid_gbr1
 #PBS -J 1-139
+#PBS -r y
 #PBS -l ncpus=1
 #PBS -l mem=16GB
 #PBS -l walltime=02:00:00
