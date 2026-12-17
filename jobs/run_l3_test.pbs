@@ -1,0 +1,31 @@
+#!/bin/bash
+# Short test run of the L3 250 m CROCO model (3 days from 15 Sep 2020).
+# Writes croco_test.in from croco.in, so the full-run config is not changed.
+# Build uses NP_XI=6, NP_ETA=2 (12 MPI ranks), see runs/L3_250m_build/param.h.
+#
+# Submit on Gadi from the project root:
+#   qsub jobs/run_l3_test.pbs
+#PBS -P xe19
+#PBS -q normal
+#PBS -N run_l3_test
+#PBS -l ncpus=12
+#PBS -l mem=48GB
+#PBS -l walltime=03:00:00
+#PBS -l storage=gdata/xe19+gdata/xp65
+#PBS -l wd
+#PBS -j oe
+
+set -euo pipefail
+
+RUN=/g/data/xe19/moore_elford/runs/L3_250m_build
+cd "$RUN"
+
+sed -e 's/^ *199499 /                4320 /' \
+    -e 's/^2021-01-31 12:59:00$/2020-09-18 00:00:00/' \
+    croco.in > croco_test.in
+
+echo "NTIMES and end_date in croco_test.in:"
+grep -A1 -E "NTIMES|end_date" croco_test.in
+
+echo "mpirun: $(which mpirun)"
+time mpirun -np 12 ./croco croco_test.in > croco_test.out 2>&1
