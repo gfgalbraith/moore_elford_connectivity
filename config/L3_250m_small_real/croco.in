@@ -31,7 +31,7 @@ boundary: filename
     /g/data/xe19/moore_elford/forcing/L3_250m/croco_bry.nc
 initial: NRREC / filename
           1
-    /g/data/xe19/moore_elford/forcing/L3_250m/croco_ini.nc
+    /g/data/xe19/moore_elford/forcing/L3_250m/croco_ini_ereefs_gbr1_Y2020M09.nc
 restart:          NRST, NRPFRST / filename
                    1440    -1
     /g/data/xe19/moore_elford/forcing/L3_250m/croco_rst.nc
