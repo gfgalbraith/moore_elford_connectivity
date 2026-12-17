@@ -17,6 +17,9 @@
 
 set -euo pipefail
 
+# Same MPI the croco binary was linked against (see ldd croco).
+module load intel-mpi/2021.10.0
+
 RUN=/g/data/xe19/moore_elford/runs/L3_250m_build
 cd "$RUN"
 
