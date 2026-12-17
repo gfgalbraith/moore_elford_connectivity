@@ -241,3 +241,20 @@ Read this first when picking up. It records the state of the work and the next s
 - `make_ini.py` second run (with `time` and `-u`) wrote `forcing/L3_250m/croco_ini_ereefs_gbr1_Y2020M09.nc`. The "no good data in this layer" warnings for levels 0–9 are expected, since the deepest input levels are NaN. Checks: no NaN in any field. `zeta` −0.35 to −0.29 m. `temp` 3.5–29.6 °C (the 3.5 °C minimum is at depth and is not yet checked). `salt` 34.4–36.2. `u` −0.92 to 1.08, `v` −1.44 to 1.49 m/s. Accepted for now.
 - Regrid script sped up (not yet committed): the triangulation and barycentric weights are computed once per day and applied to every slice. This gives the same linear interpolation as `griddata`. Checked on a synthetic curvilinear grid with NaNs: max difference 6e-16 and identical NaN masks. Output is limited to `KEEP_VARS` (`eta`, `u`, `v`, `temp`, `salt`, `botz`) and written as float32 (about half the size). The variable list must be checked against the reader's needs in `readers.jsonc` on Gadi before the 139-day run.
 - Still to do: re-run the one-day regrid on Gadi and compare with `regrid_test2`. Then time it and size the PBS job.
+
+### BARRA precipitation check (2026-12-17)
+
+- Resolution corrected: BARRA-C2 is 4.4 km (`AUST-04`, DOI 10.25914/jz7g-x858), not 1.5 km as the 2026-12-15 entries say. DECISIONS row 7 updated.
+- Raw C2 `pr` (kg m⁻² s⁻¹, hourly) found under `/g/data/ob53/BARRA2/output/reanalysis/AUST-04/BOM/ERA5/historical/hres/BARRA-C2/v1/1hr/pr/v20250528/`.
+- Masked et4 copy (`BARRAC2_1h_masked_2020_09.nc`) equals raw × 86400 to within about 15% in the domain at 2020-09-13. Its "daily average, mm day-1" label is wrong. The true hourly rate in mm h⁻¹ is masked ÷ 24.
+- L3 `prate` conversion (÷86400 in the Gadi copy of `scripts/04_make_bulk_barra.py`, line 86) is correct. The local copy of that script has no `prate` and is out of date.
+- Open: the L3 peak is 112 mm/h (0.0312 kg m⁻² s⁻¹). The raw × 3600 domain max at 2020-09-12T23:30 is 88 mm/h, and the reef-box max is 13.3 mm/h. The 30-min offset (raw :30, masked :00) may explain part of the gap, which is unconfirmed.
+- Next: write `jobs/check_l3_precip_peak.pbs` and run `scripts/05_check_l3_precip_peak.py` on Gadi. Then confirm which copy of `04_make_bulk_barra.py` built `croco_blk.nc`.
+
+### Raw BARRA-C2 forcing switch (2026-12-17)
+
+- Decision: read the raw `ob53` tree in place (no copy). The et4 masked copy is no longer used.
+- Variable check (2020-09): `tas` K (1.5 m), `hurs` % (1.5 m), `uas`/`vas` m s⁻¹ (10 m), `psl` Pa, `rsds` and `rlds` W m⁻², `pr` kg m⁻² s⁻¹. All share the full C2 grid (1D lat/lon, 1018×1298).
+- `scripts/04_make_bulk_barra.py` rewritten to map these to CROCO fields. `radlw_in` comes from `rlds`, which replaces the Brunt formula. `radsw` comes from `rsds`, which replaces `swr_dif` + `swr_dir`. `prate` comes from `pr`. Times are kept as stored (at :30). Interpolation and gap-fill are unchanged. Source is cropped to the L3 box plus a 0.2° margin.
+- `jobs/make_bulk_barra.pbs` storage now includes `gdata/ob53`.
+- Not yet run. The Gadi copy of the script still differs from the repo version and needs replacing before the next build.

@@ -1,25 +1,24 @@
 #!/usr/bin/env python3
 """Build the CROCO bulk surface forcing file (croco_blk.nc) for the L3 domain
-from hourly BARRA-C2 fields.
+from hourly BARRA-C2 fields, read in place from the NCI ob53 project (no copy).
 
 Usage (on Gadi, from the project root):
     python scripts/04_make_bulk_barra.py <output-croco_blk.nc>
 
 Variables written (names and units follow CROCO's get_bulk.F / init_scalars.F):
-    tair      air temperature at 2 m (degC)
-    rhum      relative humidity (fraction; CROCO treats values below 2 as fractions)
-    uwnd      10 m eastward wind (m s-1)
-    vwnd      10 m northward wind (m s-1)
-    prate     precipitation rate (kg m-2 s-1)
-    patm      sea-level pressure (Pa)
-    radlw_in  downward longwave radiation (W m-2), Brunt-Berliand formula
-    radsw     downward shortwave radiation (W m-2), direct plus diffuse
+    tair      air temperature at 1.5 m (degC, from tas)
+    rhum      relative humidity (fraction, from hurs; CROCO treats values below 2 as fractions)
+    uwnd      10 m eastward wind (m s-1, uas)
+    vwnd      10 m northward wind (m s-1, vas)
+    patm      sea-level pressure (Pa, psl)
+    radlw_in  downward longwave radiation (W m-2, rlds)
+    radsw     downward shortwave radiation (W m-2, rsds)
+    prate     precipitation rate (kg m-2 s-1, pr)
 
-BARRA-C2 specific humidity is converted to relative humidity with the inverse
-of CROCO's spec_hum() (bulk_flux.F), so the moisture matches what CROCO expects.
-Fields are computed on the BARRA source grid, then linearly interpolated onto
-the L3 rho grid. Land or missing source points are filled from the nearest valid
-source point. Times are written as days since xios_origin_date in croco.in.
+Fields are interpolated linearly from the BARRA-C2 source grid onto the L3 rho
+grid. Land or missing source points are filled from the nearest valid source
+point. Source times are used as stored (hourly, at :30). Times are written as
+days since xios_origin_date in croco.in.
 """
 import sys
 
@@ -27,14 +26,25 @@ import numpy as np
 import xarray as xr
 from scipy.spatial import Delaunay, cKDTree
 
-BARRA_DIR = "/g/data/et4/data/forcing/BARRAC2_ob53"
+RAW_DIR = "/g/data/ob53/BARRA2/output/reanalysis/AUST-04/BOM/ERA5/historical/hres/BARRA-C2/v1/1hr"
+FILE_TAG = "AUST-04_ERA5_historical_hres_BOM_BARRA-C2_v1_1hr"
 GRID_FILE = "/g/data/xe19/moore_elford/forcing/L3_250m/croco_grd.nc"
-MONTHS = ("2020_09", "2020_10", "2020_11", "2020_12", "2021_01")
+MONTHS = ("202009", "202010", "202011", "202012", "202101")
 WINDOW = (np.datetime64("2020-09-14T00:00"), np.datetime64("2021-02-01T00:00"))
 TIME_ORIGIN = np.datetime64("2014-01-04T00:00")  # xios_origin_date in croco.in
-SW_VARS = ("swr_dif", "swr_dir")  # W m-2, diffuse + direct
+# CROCO name -> BARRA-C2 variable
+VARS = {
+    "tair": "tas",
+    "rhum": "hurs",
+    "uwnd": "uas",
+    "vwnd": "vas",
+    "patm": "psl",
+    "radlw_in": "rlds",
+    "radsw": "rsds",
+    "prate": "pr",
+}
 CHUNK = 48  # hours per block; keeps memory small
-SIGMA = 5.670e-8
+MARGIN = 0.2  # degrees of source grid kept around the L3 domain
 
 
 def linear_weights(points, xi):
@@ -71,29 +81,11 @@ def interp_stack(stack, inside, verts, bary, src_pts, tgt_pts):
     return out
 
 
-def derive(temp_c, rh_kgkg, mslp_pa, cloud_pct, sw_wm2, precip_mmday, u, v):
-    """Compute CROCO bulk fields on the source grid (all inputs shape (nt, n_src))."""
-    p_mb = mslp_pa * 0.01
-    q = rh_kgkg
-    # Vapour pressure (mb) from specific humidity, inverse of CROCO's spec_hum()
-    e_mb = q * p_mb / (0.622 + 0.378 * q)
-    es_mb = (1.0007 + 3.46e-6 * p_mb) * 6.1121 * np.exp(17.502 * temp_c / (240.97 + temp_c))
-    rhum = np.clip(e_mb / es_mb, 0.0, 1.0)
-    tk = temp_c + 273.15
-    cc = cloud_pct / 100.0
-    # Brunt-Berliand downward longwave: clear-sky term scaled by cloud fraction
-    radlw_in = SIGMA * tk**4 * (0.39 - 0.05 * np.sqrt(e_mb)) * (1.0 - 0.6 * cc**2)
-    prate = precip_mmday / 86400.0  # mm/day (= kg m-2 day-1) to kg m-2 s-1
-    return {
-        "tair": temp_c,
-        "rhum": rhum,
-        "uwnd": u,
-        "vwnd": v,
-        "prate": prate,
-        "patm": mslp_pa,
-        "radlw_in": radlw_in,
-        "radsw": sw_wm2,
-    }
+def open_var(var, month, region):
+    """Lazily open one raw BARRA-C2 variable for one month, cropped to the region."""
+    path = f"{RAW_DIR}/{var}/latest/{var}_{FILE_TAG}_{month}-{month}.nc"
+    da = xr.open_dataset(path, decode_timedelta=False)[var]
+    return da.sel(lat=region["lat"], lon=region["lon"])
 
 
 def main(out_path):
@@ -103,37 +95,32 @@ def main(out_path):
     rho_dims = grd.lon_rho.dims
     rho_shape = grd.lon_rho.shape
 
-    first = xr.open_dataset(f"{BARRA_DIR}/BARRAC2_1h_masked_{MONTHS[0]}.nc", decode_timedelta=False)
-    src_pts = np.column_stack([first.x.values.ravel(), first.y.values.ravel()])
+    region = {
+        "lat": slice(float(grd.lat_rho.min()) - MARGIN, float(grd.lat_rho.max()) + MARGIN),
+        "lon": slice(float(grd.lon_rho.min()) - MARGIN, float(grd.lon_rho.max()) + MARGIN),
+    }
+    first = open_var(VARS["patm"], MONTHS[0], region)
+    lon_src, lat_src = np.meshgrid(first.lon.values, first.lat.values)
+    src_pts = np.column_stack([lon_src.ravel(), lat_src.ravel()])
     tgt_pts = np.column_stack([tgt_lon, tgt_lat])
     inside, verts, bary = linear_weights(src_pts, tgt_pts)
     if not inside.all():
         sys.exit(f"{(~inside).sum()} L3 rho points lie outside the BARRA-C2 hull")
 
-    blocks = {k: [] for k in ("tair", "rhum", "uwnd", "vwnd", "prate", "patm", "radlw_in", "radsw")}
+    blocks = {k: [] for k in VARS}
     times = []
     for m in MONTHS:
-        ds = xr.open_dataset(f"{BARRA_DIR}/BARRAC2_1h_masked_{m}.nc", decode_timedelta=False)
-        sw = xr.open_dataset(f"{BARRA_DIR}/BARRAC2_1h_swr_masked_{m}.nc", decode_timedelta=False)
-        t = ds.time.values
+        srcs = {k: open_var(v, m, region) for k, v in VARS.items()}
+        t = srcs["tair"].time.values
         idx = np.where((t >= WINDOW[0]) & (t < WINDOW[1]))[0]
         for c0 in range(0, idx.size, CHUNK):
             sl = idx[c0:c0 + CHUNK]
             s = slice(sl[0], sl[-1] + 1)
-
-            def grab(d, name):
-                return d[name].isel(time=s).values.reshape(len(sl), -1)
-
-            fields = derive(
-                grab(ds, "temp_scrn"),
-                grab(ds, "rhumidity"),
-                grab(ds, "mslp"),
-                grab(ds, "cloud_cover"),
-                sum(grab(sw, v) for v in SW_VARS),
-                grab(ds, "precipitation"),
-                grab(ds, "u10"),
-                grab(ds, "v10"),
-            )
+            fields = {
+                k: da.isel(time=s).values.reshape(len(sl), -1) for k, da in srcs.items()
+            }
+            fields["tair"] = fields["tair"] - 273.15  # K -> degC
+            fields["rhum"] = fields["rhum"] / 100.0  # % -> fraction
             for k, arr in fields.items():
                 blocks[k].append(interp_stack(arr, inside, verts, bary, src_pts, tgt_pts))
             times.append(t[sl])
