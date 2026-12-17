@@ -1,0 +1,22 @@
+#!/bin/bash
+# Build the CROCO bulk surface forcing (croco_blk.nc) for the L3 domain
+# from hourly BARRA-C2 fields, using scripts/04_make_bulk_barra.py.
+#
+# Submit from the project root on Gadi:
+#   qsub jobs/make_bulk_barra.pbs
+#PBS -P xe19
+#PBS -q normal
+#PBS -N make_bulk_barra
+#PBS -l ncpus=1
+#PBS -l mem=24GB
+#PBS -l walltime=03:00:00
+#PBS -l storage=gdata/xe19+gdata/xp65+gdata/et4
+#PBS -l wd
+#PBS -j oe
+
+set -euo pipefail
+
+module use /g/data/xp65/public/modules
+module load conda/analysis3-26.10
+
+python3 -u scripts/04_make_bulk_barra.py forcing/L3_250m/croco_blk.nc
