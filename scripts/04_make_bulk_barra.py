@@ -18,7 +18,8 @@ Variables written (names and units follow CROCO's get_bulk.F / init_scalars.F):
 Fields are interpolated linearly from the BARRA-C2 source grid onto the L3 rho
 grid. Land or missing source points are filled from the nearest valid source
 point. Source times are used as stored (hourly, at :30). Times are written as
-days since xios_origin_date in croco.in.
+days since 2000-01-01, the origin CROCO uses when USE_CALENDAR is off. This
+must match the time origin of the boundary file.
 """
 import sys
 
@@ -31,7 +32,7 @@ FILE_TAG = "AUST-04_ERA5_historical_hres_BOM_BARRA-C2_v1_1hr"
 GRID_FILE = "/g/data/xe19/moore_elford/forcing/L3_250m/croco_grd.nc"
 MONTHS = ("202009", "202010", "202011", "202012", "202101")
 WINDOW = (np.datetime64("2020-09-14T00:00"), np.datetime64("2021-02-01T00:00"))
-TIME_ORIGIN = np.datetime64("2014-01-04T00:00")  # xios_origin_date in croco.in
+TIME_ORIGIN = np.datetime64("2000-01-01T00:00")  # CROCO time origin (USE_CALENDAR off)
 # CROCO name -> BARRA-C2 variable
 VARS = {
     "tair": "tas",
