@@ -32,3 +32,9 @@ grep -A1 -E "NTIMES|end_date" croco_test.in
 
 echo "mpirun: $(which mpirun)"
 time mpirun -np 12 ./croco croco_test.in > croco_test.out 2>&1
+
+# CROCO can abort with exit 0, so check its output for errors.
+if grep -q "ERROR" croco_test.out; then
+    echo "CROCO reported an error, see $RUN/croco_test.out"
+    exit 1
+fi

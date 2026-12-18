@@ -242,6 +242,17 @@ Read this first when picking up. It records the state of the work and the next s
 - Regrid script sped up (not yet committed): the triangulation and barycentric weights are computed once per day and applied to every slice. This gives the same linear interpolation as `griddata`. Checked on a synthetic curvilinear grid with NaNs: max difference 6e-16 and identical NaN masks. Output is limited to `KEEP_VARS` (`eta`, `u`, `v`, `temp`, `salt`, `botz`) and written as float32 (about half the size). The variable list must be checked against the reader's needs in `readers.jsonc` on Gadi before the 139-day run.
 - Still to do: re-run the one-day regrid on Gadi and compare with `regrid_test2`. Then time it and size the PBS job.
 
+### L3 test run setup (2026-12-18)
+
+- Sponge set to X_SPONGE 5000 m and V_SPONGE 1.0 m²/s (commit `9a41d55`). V_SPONGE comes from the CROCO test case `croco.in.Igw_nbq`, the only test case with a concrete value. Most test cases use `XXX`.
+- Bulk forcing time origin fixed (commit `70463cb`). `croco_blk.nc` had `bulk_time` in days since 2014-01-04, but CROCO reads model time from 2000-01-01 when `USE_CALENDAR` is off, so the bulk data appeared to end in 2007 (`SET_CYCLE ERROR`). `scripts/04_make_bulk_barra.py` now writes days since 2000-01-01. Regenerated file: `bulk_time` 7562.0 to 7701.958, units "days since 2000-01-01 00:00:00". Old file kept as `croco_blk_wrongorigin.nc`.
+- The `scrum_time` rename in the initial file, the unrecognised keyword warnings and the effective build options were covered in the earlier entries.
+- `jobs/run_l3_test.pbs` now exits 1 if `croco_test.out` contains `ERROR`. CROCO aborted with exit 0 earlier, so the job status was misleading.
+- Documentation: BARRA-C2 resolution corrected to 4.4 km in CONFIGURATION.md and EXPERIMENT_GUIDE.md.
+- Added `jobs/check_l3_precip_peak.pbs` for `scripts/05_check_l3_precip_peak.py`. Not yet run.
+- Test job `187095045` queued. Result pending.
+- Not done: trimming the disregarded keyword blocks from `config/L3_250m_small_real/croco.in`. The `end_date` line is also used by the `sed` in `run_l3_test.pbs`, so this needs a decision first.
+
 ### BARRA precipitation check (2026-12-17)
 
 - Resolution corrected: BARRA-C2 is 4.4 km (`AUST-04`, DOI 10.25914/jz7g-x858), not 1.5 km as the 2026-12-15 entries say. DECISIONS row 7 updated.

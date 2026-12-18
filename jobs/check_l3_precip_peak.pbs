@@ -1,0 +1,23 @@
+#!/bin/bash
+# Compare the largest hourly L3 precipitation in croco_blk.nc with the raw
+# BARRA-C2 pr, using scripts/05_check_l3_precip_peak.py. Output goes to the
+# job log (make_bulk_barra-style, -j oe).
+#
+# Submit from the project root on Gadi:
+#   qsub jobs/check_l3_precip_peak.pbs
+#PBS -P xe19
+#PBS -q normal
+#PBS -N check_l3_precip
+#PBS -l ncpus=1
+#PBS -l mem=16GB
+#PBS -l walltime=00:30:00
+#PBS -l storage=gdata/xe19+gdata/ob53
+#PBS -l wd
+#PBS -j oe
+
+set -euo pipefail
+
+module use /g/data/xp65/public/modules
+module load conda/analysis3-26.10
+
+time python3 -u scripts/05_check_l3_precip_peak.py
