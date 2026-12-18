@@ -250,7 +250,8 @@ Read this first when picking up. It records the state of the work and the next s
 - `jobs/run_l3_test.pbs` now exits 1 if `croco_test.out` contains `ERROR`. CROCO aborted with exit 0 earlier, so the job status was misleading.
 - Documentation: BARRA-C2 resolution corrected to 4.4 km in CONFIGURATION.md and EXPERIMENT_GUIDE.md.
 - Added `jobs/check_l3_precip_peak.pbs` for `scripts/05_check_l3_precip_peak.py`. Not yet run.
-- Test job `187095045` queued. Result pending.
+- Test job `187095045` ran and aborted after 4 s (exit 39, MPI_Abort from CROCO). Forcing and initial file loaded. Blow-up at step 3 (`STEP2D: ABNORMAL JOB END`, VMAX 20 km/s) at (i=223, j=122), depth 1156 m. Grid rx0 max is 0.2 and initial values there look reasonable. The reported vertical stiffness rx1 is 12.4, the likely cause.
+- Next test: halve dt to 30 s (NTIMES 398998 for the full run, 8640 for the 3-day test). NDTFAST stays at 60. Error check in `run_l3_test.pbs` now also matches `ABNORMAL|Abort`.
 - Not done: trimming the disregarded keyword blocks from `config/L3_250m_small_real/croco.in`. The `end_date` line is also used by the `sed` in `run_l3_test.pbs`, so this needs a decision first.
 
 ### BARRA precipitation check (2026-12-17)
