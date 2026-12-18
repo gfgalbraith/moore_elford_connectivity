@@ -51,9 +51,32 @@ def stiffness(z):
     return rx0, rx1
 
 
+def locate_max_rx1(z, h, lon, lat, label):
+    """Print the location and depths of the face with the largest rx1."""
+    for axis, name in ((2, "xi"), (1, "eta")):
+        if axis == 2:
+            a, b = z[:, :, 1:], z[:, :, :-1]
+        else:
+            a, b = z[:, 1:, :], z[:, :-1, :]
+        num = (a[1:] - b[1:]) + (a[:-1] - b[:-1])
+        den = (a[1:] + b[1:]) - (a[:-1] + b[:-1])
+        r = np.abs(num / den)
+        k, j, i = np.unravel_index(np.argmax(r), r.shape)
+        if axis == 2:
+            p1, p2 = (j, i), (j, i + 1)
+        else:
+            p1, p2 = (j, i), (j + 1, i)
+        print(f"{label} max rx1 on {name} faces = {r[k, j, i]:.4f} at level k={k}")
+        for (y, x) in (p1, p2):
+            print(f"    cell j={y} i={x}  lon={lon[y, x]:.4f}  lat={lat[y, x]:.4f}"
+                  f"  h={h[y, x]:.1f} m")
+
+
 def main(grid_path):
     with nc.Dataset(grid_path) as g:
         h = np.array(g.variables["h"][:], dtype=float)
+        lon = np.array(g.variables["lon_rho"][:], dtype=float)
+        lat = np.array(g.variables["lat_rho"][:], dtype=float)
 
     print(f"{'theta_s':>8} {'theta_b':>8} {'hc':>6} {'rx0':>10} {'rx1':>10}")
     for theta_s, theta_b, hc in [
@@ -69,6 +92,9 @@ def main(grid_path):
         z = depths_w(h, theta_s, theta_b, hc)
         rx0, rx1 = stiffness(z)
         print(f"{theta_s:8.1f} {theta_b:8.1f} {hc:6.0f} {rx0:10.4f} {rx1:10.4f}")
+
+    print()
+    locate_max_rx1(depths_w(h, 7.0, 2.0, 200.0), h, lon, lat, "current (7,2,200)")
 
 
 if __name__ == "__main__":
