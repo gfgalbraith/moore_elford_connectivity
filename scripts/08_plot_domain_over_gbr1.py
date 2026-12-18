@@ -3,11 +3,11 @@
 
 Usage:
     python scripts/08_plot_domain_over_gbr1.py <gbr1_file.nc> <croco_grd.nc> \
-        <out.png> [--east-edge 146.36]
+        <out.png> [--box WEST EAST SOUTH NORTH]
 
 GBR1 depth is drawn as cells (botz, longitude, latitude) and the 200 m contour
-is overlaid. The L3 grid outline is in red, and the proposed east edge is a
-dashed line across the grid's latitude range.
+is overlaid. The current L3 grid outline is in red. The proposed box is green
+and dashed.
 """
 import argparse
 import sys
@@ -26,8 +26,11 @@ def main():
     p.add_argument("gbr1")
     p.add_argument("grd")
     p.add_argument("out")
-    p.add_argument("--east-edge", type=float, default=146.36)
+    p.add_argument("--box", type=float, nargs=4,
+                   default=[146.048, 146.35, -17.151, -16.76],
+                   metavar=("WEST", "EAST", "SOUTH", "NORTH"))
     a = p.parse_args()
+    west, east, south, north = a.box
 
     g = nc.Dataset(a.gbr1)
     lon = np.asarray(g["longitude"][:], dtype=float)
@@ -64,13 +67,14 @@ def main():
     by = np.concatenate([glat[0, :], glat[:, -1], glat[-1, ::-1], glat[::-1, 0]])
     ax.plot(bx, by, "r-", lw=1.5, label="current L3 grid")
 
-    ax.axvline(a.east_edge, color="m", ls="--", lw=1.5,
-               label=f"proposed east edge {a.east_edge:.2f}")
-    ax.set_xlim(glon.min() - pad, a.east_edge + 0.1)
+    ax.plot([west, east, east, west, west], [south, south, north, north, south],
+            color="lime", ls="--", lw=1.5,
+            label=f"proposed {west:.3f}-{east:.3f}E, {south:.3f}-{north:.3f}S")
+    ax.set_xlim(glon.min() - pad, east + 0.1)
     ax.set_ylim(glat.min() - pad, glat.max() + pad)
     ax.set_xlabel("lon")
     ax.set_ylabel("lat")
-    ax.set_title("GBR1 cells, 200 m contour (black), current L3 grid (red)")
+    ax.set_title("GBR1 cells, 200 m contour (black), current L3 grid (red), proposed (green)")
     ax.legend(loc="lower right")
     fig.savefig(a.out, dpi=150, bbox_inches="tight")
     print(f"wrote {a.out}")
