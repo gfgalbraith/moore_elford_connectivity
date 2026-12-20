@@ -28,6 +28,78 @@ export GBR1_FILE=/g/data/xe19/moore_elford/data/forcing/ereefs_gbr1/gbr1_2.0/gbr
 - Record decisions in [DECISIONS.md](./DECISIONS.md), and keep the checklist in [CHECKLIST.md](./CHECKLIST.md) up to date.
 - The user is new to the terminal. Give commands one at a time, and explain each one briefly.
 
+## Lessons from L3 (read before starting L4)
+
+Each lesson is a check to run before the next expensive step. Add new lessons as they come up.
+
+**Units and time**
+- Read the units attribute of every time variable before using it. L3 has three conventions: `bry_time` in days, `time` in seconds, and GBR1 source time with its own units. Open files with `decode_times=False` and check the values by hand (e.g. 653407200 s = 14 Sep 2020 14:00).
+- Confirm the first and last record of every forcing file covers the run window, including the final step. L3 boundary ended 2 h short of the run end (31 Jan 12:00 vs 14:00).
+
+**Forcing and boundary checks**
+- Compare forcing against its source at the same location and time, not just min/max. L3 north and east boundaries (13–15 °C) looked plausible on range alone but did not match the source (24–25 °C at the surface).
+- Check boundary profiles through depth. L3 top and bottom levels had identical ranges, suggesting vertical structure was lost.
+- Check for NaNs and gaps in every forcing file. This is cheap and was clean for L3, but check it for L4 too.
+
+**Variable and file names**
+- Check the names CROCO expects in the input file (`ncdump -h`) before the first run. L3 needed `scrum_time`, which was not in the initial file. Add it with `ncap2` and keep a backup.
+- Check the grid dimensions (`xi_rho`, `eta_rho`) match the build before running. A mismatch gives a CHECKDIMS error at startup.
+
+**Test runs and job scripts**
+- Run a short test (3 days, 8640 steps) before the full run. It takes about 13 minutes on 12 cores and catches most startup and early-blow-up errors.
+- Scripts that edit config files with `sed` must check that each edit applied and exit if not. L3's first test silently ran the full 400320-step config.
+- Scripts must fail on CROCO errors, not just on the exit code. CROCO has exited with code 0 after an error.
+- Use `resources_used.walltime` and `stime` (from `qstat -xf`) for real run time. `qstat` "Time Use" is CPU time summed over cores (about 12× wall clock).
+- Set walltime to 24 h for a full ~10 h run, and write restart files (`NRST`) so a run can resume if it hits the limit.
+
+**Working across sessions**
+- After any Gadi session restart, `cd` to the project folder and reload modules before running anything (`module use /g/data/xp65/public/modules; module load conda/analysis3-26.10`).
+- Record every run in [CHECKLIST.md](./CHECKLIST.md) with its job ID, exit status and walltime before starting the next step.
+- Confirm which copy of a script built a file (repo vs Gadi). L3 had an out-of-date local copy of `04_make_bulk_barra.py`.
+
+**Shared tools and rebuilds**
+- When a shared tool is fixed (e.g. `interp_tools.py` in croco_pytools), list every output it built and rebuild the ones made before the fix. L3 boundary segments (built 16–18 Dec) predate the 19 Dec fix, so they still carry the vertical-pairing bug. The initial file was rebuilt after the fix and was correct.
+- Compare each output's timestamp with the fix date before using it. Keep `.orig` backups of Gadi tool files, and record the code version in CHECKLIST.md.
+- Do not diagnose a bug as "only in X" until you have checked every output that uses the shared code path. I wrongly blamed boundary-only code for the north/east error.
+- Use all the evidence from earlier issues. A known fault in a shared tool should be checked first when a new symptom appears in a related product.
+
+**Pre-run boundary check (L3 lesson)**
+- Before any test run, compare each boundary edge with its source at the same point and time, through depth. Passing range checks, a clean NaN count and a passing short test did not catch the north/east error.
+
+**For L4 specifically (if L4 is nested inside L3)**
+- The L4 boundary would come from L3 output, and L3 is itself forced by GBR1. Run the same boundary-vs-parent profile check on the L4 edges before the full run.
+- If L4 starts from an L3 history or restart file, check the time origin and units match before running.
+
+## 2026-12-20 — CROCO documentation notes for GBR1 nesting (reading only, no runs)
+
+Sources read: [CROCO model docs, §7 initial and boundary conditions](https://croco-ocean.gitlabpages.inria.fr/croco/model/model.bdy.obc.html), [croco_pytools, build initial and boundary conditions](https://croco-ocean.gitlabpages.inria.fr/croco_pytools/prepro/tuto.ibc.html), [CROCO download and documentation page](https://www.croco-ocean.org/download-and-documentation/).
+
+**Version caveat:** the model docs describe `croco.nml` (newer CROCO). Our L3 run uses `croco.in` (CROCO v2.1.3). Check every parameter name against our `croco.in` before relying on it.
+
+**Initial file (cold start)**
+- A cold start reads one record (`nrrec = 1`). The first step is a forward-Euler step, which is acceptable for a cold start.
+- The initial state is not balanced with the model. Expect an adjustment (spin-up) phase in the first days, and exclude it from analysis. A 3-day test shows the run is stable, not that the boundary is right.
+- The initial file's time comes from `Ystart`/`Hstart` in `ibc.ini`, not from the source file. `ini_idx` picks the source record.
+
+**Restarts (for splitting the full run into jobs)**
+- Set `nrst` to a positive value and `nrpfrst = 0`, so the restart file keeps two records (levels n-1 and n).
+- The restarted run must read `nrrec = 2`. With `nrpfrst = -1` the restart is not perfect.
+- With the planned 24 h walltime, one job should be enough. Still set `nrst` so a run can resume if it times out.
+
+**Boundary files (`make_bry`)**
+- `min_nb_valid_data`: a z-level with fewer valid points than this is treated as not intersecting the ocean. This is the code path in the vertical-pairing bug fixed on 19 Dec.
+- `ibc_freq`: if source data are missing at the start or end of the period, the first or last time step is duplicated for time interpolation. For L3 the source starts 15 Sep 00:00, but the run starts 14 Sep 14:00. The first ~10 h of the boundary are therefore a copy of the first source record. Check this before judging the start of the boundary.
+- `croco_bry_format = MONTHLY` gives one file per month, with several time frames each. The four boundaries only, not the 3D grid.
+
+**Sigma parameters**
+- `theta_s`, `theta_b`, `N` and `hc` in `ibc.ini` must match `croco.in` and `param.h`. Check this before any boundary build for L4 as well.
+
+**For GBR1 nesting (L3 and L4)**
+- Ask for the source record used at each boundary edge, including any duplicated first or last step.
+- Check the surface and bottom boundary values against GBR1 at the same point and time, as described in the lessons above.
+
+**Not yet verified:** the croco_pytools release notes page did not load (the fetch was interrupted), so we do not know whether upstream fixed the interpolation bug. Check the release list before deciding whether to patch our local copy.
+
 ## 2026-12-15 — Level 0: GBR1 check (Gadi, user gg1809, project xe19)
 
 ### 1. Link GBR1 data (no copy)
