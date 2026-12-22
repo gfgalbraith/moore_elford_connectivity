@@ -20,9 +20,9 @@ Particle settings (from DECISIONS row 9):
 
 Run settings (`croco.in`, from the template in `runs/L3_250m_build`; starting values to confirm in a short test):
 
-- Period: all model times are UTC. Start 2020-09-14 14:00:00 UTC (= 15 Sep 00:00 AEST), end 2021-01-31 14:00:00 UTC (= 1 Feb 00:00 AEST). The GBR1 daily files store UTC times, so boundaries and the initial file use the same clock. 139 days.
-- Time step: dt = 60 s, NDTFAST = 60, so NTIMES = 200160.
-- Restart every 1 day: NRST = 1440 steps (DT_RST = 24 h).
-- History every 6 h: NWRT = 360 steps (DT_HIS = 6 h). The template's NWRT = 72 is 72 steps, which is 72 min at dt = 60 s, so it must change. L4 boundaries need the 6-hourly history; check storage against the xe19 quota.
-- Averages every 24 h: NAVG = 1440 steps, NTSAVG = 1 (DT_AVG = 24 h).
+- Period: all model times are UTC. Start 2020-09-14 14:00:00 UTC (= 15 Sep 00:00 AEST), end 2021-01-15 13:00:00 UTC (= 16 Jan 00:00 AEST). The GBR1 daily files store UTC times, so boundaries and the initial file use the same clock. 122 days 23 hours (123 model days).
+- Time step: dt = 30 s, NDTFAST = 60 (barotropic step 0.5 s), so NTIMES = 354120 (122 days 23 hours × 2880 steps per day).
+- Restart every 1 day: NRST = 2880 steps (DT_RST = 24 h).
+- History every 6 h: NWRT = 720 steps (DT_HIS = 6 h). The template's NWRT = 72 is 72 steps, which is 36 min at dt = 30 s, so it must change. L4 boundaries need the 6-hourly history; check storage against the xe19 quota.
+- Averages every 24 h: NAVG = 2880 steps, NTSAVG = 1 (DT_AVG = 24 h).
 - File paths: point grid, forcing, boundary, initial and history files at `/g/data/xe19/moore_elford/forcing/L3_250m/` (grid linked there), not the template's relative `CROCO_FILES/`.

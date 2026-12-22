@@ -342,3 +342,36 @@ Read this first when picking up. It records the state of the work and the next s
 - `scripts/04_make_bulk_barra.py` rewritten to map these to CROCO fields. `radlw_in` comes from `rlds`, which replaces the Brunt formula. `radsw` comes from `rsds`, which replaces `swr_dif` + `swr_dir`. `prate` comes from `pr`. Times are kept as stored (at :30). Interpolation and gap-fill are unchanged. Source is cropped to the L3 box plus a 0.2° margin.
 - `jobs/make_bulk_barra.pbs` storage now includes `gdata/ob53`.
 - Not yet run. The Gadi copy of the script still differs from the repo version and needs replacing before the next build.
+
+### Single 15 Jan L3 run and post-run checks (2026-12-22)
+
+**Result.** Job 187360028 (`jobs/run_l3_full.pbs`, 14 Sep 2020 14:00 to 15 Jan 2021 13:00 UTC, 12 cores, 24 h request) finished with exit 0. Walltime 09:31:54 (hh:mm:ss), 354120 steps at dt 30 s, 0 error lines, `MAIN: DONE`. Output: `runs/L3_250m_build/croco_full.out`.
+
+**Units.** PBS walltime is hh:mm:ss. The earlier "550 h" estimate came from reading `00:11:48` as 11 h 48 min. Always state units when quoting PBS times.
+
+**Rate (walltime hh:mm:ss, step, model days, s per model day).** 00:05:24 / 3,876 / 1.35 / about 240; 01:30:43 / 62,723 / 21.8 / 250; 02:48:48 / 106,794 / 37.1 / 306; 03:26:02 / 126,732 / 44.0 / 323; 04:54:36 / 175,186 / 60.8 / 316; 06:28:45 / 229,600 / 79.7 / 299; 07:33:16 / 270,114 / 93.8 / 275; end 09:31:54 / 354,120 / 122.96. Model days = steps × 30 / 86400. Column 2 of `croco_full.out` is days since 2000-01-01.
+
+**Post-run checks (how we ran them).**
+- The login node killed both scripts (memory: the history file is loaded whole). Use a compute node for checks on full output: `qsub -I -q normal -P xe19 -l walltime=00:45:00,ncpus=1,mem=32GB,storage=gdata/xe19+gdata/xp65`.
+- Load the Python environment with `module use /g/data/xp65/public/modules` then `module load conda/analysis3-26.10`. The path `/g/data/xp65/public/apps/med_conda/envs/analysis3-26.10/bin/python3` does not exist. Do not hard-code it.
+- Scripts: `scripts/10_check_test_run.py croco_his.nc --grd croco_grd.nc` (ranges and NaNs) and `scripts/13_edge_inflow_outflow.py croco_his.nc croco_bry_v133.nc --grd croco_grd.nc` (history vs boundary at the edges).
+- The argopy/ERDDAP network warnings are harmless. The compute node has no network.
+
+**Findings.**
+- History: 492 records at 6 h. No NaNs. Temp 24.29–32.72 °C (expected 20–33). Zeta, u, v pass.
+- Salinity: min 31.44 psu, below the script's 33 psu lower limit. 15 of 492 records have any cell below 33 psu (8.5e-5 of wet cell-records). Worst record 486 (about 121.5 days), 3,652 cells in levels 13–31. All at the south-west shelf corner (lon 146.046–146.082, lat −17.151 to −17.079). The reef release box (lon 146.16–146.31, lat −16.95 to −16.77) is unaffected.
+- Boundary (`croco_bry_v133.nc`): salt min 29.16 psu at the south-west corner, which the west and south edges share. East and north are above 32.9 psu. Points below 31 psu: 5,175 on west and 1,874 on south, in 85 records. The history low at the same corner suggests it comes in through the boundary.
+- Edge check: inflow mean absolute difference temp 0.20–0.24 °C and salt 0.025–0.040 psu on all edges. Outflow a bit higher (expected for radiative outflow). Largest single outliers about 2.5–2.9 °C and 2.5 psu. Judged a pass (the script has no threshold).
+- Unresolved: whether the south-west low is real coastal water or a persistent bad GBR1 source cell. Check the GBR1 cell at that corner before using the salt field for connectivity.
+
+**Restart mismatch (diagnosis, not yet fixed).** The restarted run (test 187357357) departs from the continuous run at step 1 (30 s after restart): zeta 1.08e-05, ubar 7.6e-06, vbar 7.0e-06. Step 0 matches exactly. Most likely cause: `OCEAN/wrt_rst.F` writes `rufrc_bak`/`rvfrc_bak` (as `rstrufrc`/`rstrvfrc`) but not `DU_avg`, `DV_avg` or `Zt_avg1`, and `get_initial.F` reads the barotropic forcing only under `#if defined EXACT_RESTART`. The Gadi build has `# undef EXACT_RESTART` (`cppdefs.h` line 315). Defining `EXACT_RESTART` alone is not enough, because it needs consecutive records and `croco_rst.nc` holds one. Not confirmed by a rerun.
+Options: (1) rerun from the start if a run crashes (recommended for now); (2) accept approximate restarts (too large for connectivity work); (3) change the restart scheme to store consecutive records.
+
+**Lessons for L4.**
+- L4 (50 m) is an offline one-way zoom (DECISIONS row 2). It needs a new grid, initial and boundary files from L3 history, and surface forcing (BARRA-C2 reused).
+- Cost: dt about 6 s at 50 m, so roughly 100× the cost per model day at the same box size. Cells scale with area, so shrinking the box is the main cost lever (halving each side ≈ 4× fewer cells). The user wants a much smaller box; bounds are still to be defined.
+- L4 boundary timing depends on L3 history output frequency (currently 6-hourly; 2-hourly was the plan, LOG.md line 288). Apply the same boundary-vs-parent check and time-origin/units match as L3 (LOG.md lines 69–71).
+- Check the boundary salinity and temperature against the parent history before running L4, as done here.
+- Write the wall time in hh:mm:ss and state the units in every log entry.
+
+**Open items.** Restart fix decision. GBR1 source-cell check at the south-west corner. L4 box bounds. L3 history output frequency. Comparison period in DECISIONS row 3 (2021-09-15 to 2022-01-31, still undecided). Gadi leftovers to tidy (`fix_trim_*`, `tidy_*`, `v131b_tidy_*`, stale 17 Dec files, `*_pre_eh14*`, `croco_bry_pre_interpfix.nc`, `croco.in.bak_400200`). Local scratch `/tmp/croco_gadi/` and `/tmp/ani2024.txt`.

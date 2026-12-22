@@ -1,5 +1,6 @@
 #!/bin/bash
-# Regrid daily GBR1 files for the L3 run (2020-09-15 to 2021-01-31, 139 days).
+# Regrid daily GBR1 files for the L3 run (2020-09-15 to 2021-02-01, 139 days; array 1-139).
+# The 15 Jan 2021 run needs only the days up to 15 Jan, so later days are not used by it.
 # One array subjob per day. Days whose output already exists are skipped, so a
 # failed day can be resubmitted on its own, e.g. qsub -J 45-45 from the repo root.
 #

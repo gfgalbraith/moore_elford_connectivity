@@ -33,7 +33,7 @@ GBR1 (about 1 km, already run by CSIRO)
 
 Coral larvae are released during the spawning season, which on the central Great Barrier Reef is roughly October to December. The model must cover that season, plus the weeks it takes larvae to drift, and start early enough for the currents to settle.
 
-- **Baseline run: 2020-09-15 to 2021-01-31.** This is a normal year, with minor bleaching and no prolonged heat stress. It is the run we check the model against.
+- **Baseline run: 2020-09-15 to 2021-01-15.** This is a normal year, with minor bleaching and no prolonged heat stress. It is the run we check the model against.
 - **Comparison run: 2021-09-15 to 2022-01-31.** Water was unusually warm during the 2021 spawning, so this shows how the connectivity result changes under heat stress.
 
 We don't use a year where bleaching or a cyclone hit after the spawning window, since that wouldn't test the spawning signal. The full reasoning, and the checks still to do, are in [DECISIONS.md](./DECISIONS.md) (row 3).
@@ -55,15 +55,15 @@ These are the main `croco.in` settings for the 250 m run, with the starting valu
 
 | Setting | Template value | Level 3 value | What it means |
 |---|---|---|---|
-| Period | 2000-01-01 to 2000-02-01 | 2020-09-15 to 2021-02-01 (139 days) | Covers the baseline run through 31 Jan 2021. |
-| Time step (`dt`) | 3600 s | 60 s | How often the model updates the water. A 250 m grid needs a shorter step than 1 km. |
-| Number of steps (`NTIMES`) | 720 | 200160 | 139 days at 60 s per step. |
+| Period | 2000-01-01 to 2000-02-01 | 2020-09-14 14:00 to 2021-01-15 13:00 UTC (122 days 23 hours, 123 model days) | Covers the baseline run through 15 Jan 2021. |
+| Time step (`dt`) | 3600 s | 30 s | How often the model updates the water. A 250 m grid needs a shorter step than 1 km. |
+| Number of steps (`NTIMES`) | 720 | 354120 | 122 days 23 hours at 2880 steps per day. |
 | Barotropic substeps (`NDTFAST`) | 60 | 60 | Fast sub-steps for the surface waves, so they stay stable. |
-| Restart files (`NRST`) | 720 steps | 1440 steps (1 day) | Saves the model state each day, so a crashed run can resume. |
-| History output (`NWRT`) | 72 steps | 360 steps (6 h) | Saves the full fields every 6 hours. This is the planned source for the level 4 nest's edges (not yet confirmed). |
-| Averages (`NAVG`) | 72 steps | 1440 steps (1 day) | Saves daily averages. |
+| Restart files (`NRST`) | 720 steps | 2880 steps (1 day) | Saves the model state each day, so a crashed run can resume. |
+| History output (`NWRT`) | 72 steps | 720 steps (6 h) | Saves the full fields every 6 hours. This is the planned source for the level 4 nest's edges (not yet confirmed). |
+| Averages (`NAVG`) | 72 steps | 2880 steps (1 day) | Saves daily averages. |
 
-The history output is the largest cost. Six-hourly fields for 139 days need to be checked against the xe19 storage quota before the full run.
+The history output is the largest cost. Six-hourly fields for 123 days need to be checked against the xe19 storage quota before the full run.
 
 ## The parts of the experiment
 
