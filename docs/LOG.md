@@ -398,3 +398,24 @@ Options: (1) rerun from the start if a run crashes (recommended for now); (2) ac
 **Decision.** L4 boundaries are built from the existing 6-hourly L3 history (no L3 re-run). The earlier 2-hourly plan is dropped for now.
 
 **Next.** L4 surface forcing; L4 initial and boundary files from L3 6-hourly history; L4 vertical and time-step decision; short PBS timing test.
+
+### L4 50 m zoom grid (offline nest of L3) (2026-12-23)
+
+**Why.** The standalone grid above cannot feed the offline-zoom boundary and initial tools (they need `Zoom_Options.parent_grid` and `<prefix>_zoom_offline.nc`). The grid was rebuilt as an offline zoom of the L3 grid.
+
+**Ini.** `config/L4_50m/L4_grid_zoom.ini`. `is_zoom = True`, `parent_grid = grids/L3_250m/croco_grd.nc`, all four OBCs on, `merging_area = 10` (was 5; see below). Same box, sizes (19.0 × 18.9 km, 383 × 384), sigma and etopo1 settings as the standalone grid.
+
+**Box inside L3.** L3 rho extent lon 146.046–146.352, lat −17.151 to −16.760. The L4 box is inside, but the north edge is about 1.1 km and the east edge about 2.2 km inside the L3 edge, which is within the L3 5 km sponge. Accepted.
+
+**Build.** `make_grid.py` ran in 00:00:23 (hh:mm:ss). Output `grids/L4_50m/croco_grd_zoom_offline.nc`. Logs `runs/L4_50m_grid_zoom.log` and `runs/L4_50m_grid_zoom_m10.log`.
+
+**Edge slope fix.** With `merging_area = 5`, rx0 reached 0.478 (eta) and 0.281 (xi), with 45 eta cells above 0.3, all within about 6 cells of the open edges. Widening the L3 blend to `merging_area = 10` removed all cells above 0.3.
+
+**Checks (merging_area 10).**
+- h 1.0 to 75.96 m, wet fraction 1.0 (no land).
+- rx0 max: xi 0.200, eta 0.285 (row 8, col 111, about 8 cells from the south edge). 0 cells above 0.3.
+- Standalone grid for comparison: rx0 max 0.200 in both directions.
+
+**Accepted limit.** rx0 0.285 at the south edge is above the 0.2 target. Accepted for the first L4 test run. A second smoothing pass after the merge is not applied, because it would change the edge values that must match L3. If the test shows noisy currents or pressure-gradient artefacts near the south edge, add that pass and recheck the boundary match.
+
+**Next.** L4 initial and boundary files from L3 6-hourly history (the parent-file format for the croco2croco tools still needs checking).
