@@ -375,3 +375,24 @@ Options: (1) rerun from the start if a run crashes (recommended for now); (2) ac
 - Write the wall time in hh:mm:ss and state the units in every log entry.
 
 **Open items.** Restart fix decision. GBR1 source-cell check at the south-west corner. L4 box bounds. L3 history output frequency. Comparison period in DECISIONS row 3 (2021-09-15 to 2022-01-31, still undecided). Gadi leftovers to tidy (`fix_trim_*`, `tidy_*`, `v131b_tidy_*`, stale 17 Dec files, `*_pre_eh14*`, `croco_bry_pre_interpfix.nc`, `croco.in.bak_400200`). Local scratch `/tmp/croco_gadi/` and `/tmp/ani2024.txt`.
+
+### L4 50 m grid build (2026-12-23)
+
+**Inputs.** Box lon 146.15–146.33, lat −16.942 to −16.77 (DECISIONS row 25). Bathy `data/bathy/gbr30/l4_50m_h.nc` from `scripts/17_make_l4_bathy.py` (383 × 384 cells, 50 m, positive-down `h`). Converted to an etopo1-style file `l4_50m_etopo1_style.nc` (`z` positive-up, `x` lon, `y` lat) because the croco_pytools `etopo1` reader expects that.
+
+**Grid ini.** `config/L4_50m/L4_grid.ini`. Same settings as L3 (`is_zoom = False`, curvilinear, `etopo1` reader, theta_s 7, theta_b 2, N 32, hc 200). `hmin` 1.0 m, `hmax` 6000 m, `rfact` 0.2, `lsmooth`.
+
+**Size change.** First build with 19.15 × 19.20 km failed `_check_input_covers_grid` (the grid edges lie outside the bathy cell-centre span of about 19.1 × 18.97 km). Sizes were reduced to 19.0 × 18.9 km, which passes.
+
+**Build.** `make_grid.py` ran in about 29 s (wall, hh:mm:ss 00:00:29) on the login node. Smoothing converged to rx_max 0.2001 after 500 iterations (target 0.2). Output `grids/L4_50m/croco_grd.nc`. Log `runs/L4_50m_grid.log`.
+
+**Warnings (accepted).** The model grid extends about 0.001° (roughly 80–90 m) beyond the bathy coverage on all four sides. The outermost cells therefore use nearest bathy values, not 50 m averages. The L4 edges sit inside the 5 km L3 sponge, so the effect is expected to be small. Check the outer-cell depths and boundary behaviour in the first L4 run.
+
+**Checks.**
+- Dims: `xi_rho` 385, `eta_rho` 386 (includes the grid padding).
+- `h` 1.0 to 75.96 m. Wet fraction 1.0 (no land in the box). Wet cells deeper than 50 m: 35.2%.
+- rx0 (slope parameter) check: pending. Inline code in the chat, not yet run. Target max rx0 about 0.2.
+
+**Units.** Wall times are hh:mm:ss.
+
+**Next.** rx0 check; L4 surface forcing; L4 initial and boundary files from L3 history (depends on the L3 history output frequency, still open); L4 vertical and time-step decision; short PBS timing test.
