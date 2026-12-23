@@ -25,6 +25,7 @@ must match the time origin of the boundary file.
 """
 import sys
 
+import netCDF4 as nc
 import numpy as np
 import xarray as xr
 from scipy.spatial import Delaunay, cKDTree
@@ -110,35 +111,37 @@ def main(out_path, grid_path=GRID_FILE):
     if not inside.all():
         sys.exit(f"{(~inside).sum()} L3 rho points lie outside the BARRA-C2 hull")
 
-    blocks = {k: [] for k in VARS}
-    times = []
-    for m in MONTHS:
-        srcs = {k: open_var(v, m, region) for k, v in VARS.items()}
-        t = srcs["tair"].time.values
-        idx = np.where((t >= WINDOW[0]) & (t < WINDOW[1]))[0]
-        for c0 in range(0, idx.size, CHUNK):
-            sl = idx[c0:c0 + CHUNK]
-            s = slice(sl[0], sl[-1] + 1)
-            fields = {
-                k: da.isel(time=s).values.reshape(len(sl), -1) for k, da in srcs.items()
-            }
-            fields["tair"] = fields["tair"] - 273.15  # K -> degC
-            fields["rhum"] = fields["rhum"] / 100.0  # % -> fraction
-            for k, arr in fields.items():
-                blocks[k].append(interp_stack(arr, inside, verts, bary, src_pts, tgt_pts))
-            times.append(t[sl])
-            print(f"{m}: hours {sl[0]}-{sl[-1]} done", flush=True)
+    # Each block is written to the file as soon as it is interpolated, so memory
+    # holds one block rather than the whole record.
+    with nc.Dataset(out_path, "w") as f:
+        f.createDimension("bulk_time", None)
+        for name, size in zip(rho_dims, rho_shape):
+            f.createDimension(name, size)
+        btime = f.createVariable("bulk_time", "f8", ("bulk_time",))
+        btime.units = f"days since {str(TIME_ORIGIN).replace('T', ' ')}:00"
+        out = {k: f.createVariable(k, "f4", ("bulk_time",) + tuple(rho_dims)) for k in VARS}
 
-    time_all = np.concatenate(times)
-    bulk_days = (time_all - TIME_ORIGIN) / np.timedelta64(1, "D")
-    data_vars = {}
-    for k, parts in blocks.items():
-        arr = np.concatenate(parts).reshape((-1,) + rho_shape).astype(np.float32)
-        data_vars[k] = (("bulk_time",) + rho_dims, arr)
-    out = xr.Dataset(data_vars, coords={"bulk_time": ("bulk_time", bulk_days.astype(np.float64))})
-    out.bulk_time.attrs["units"] = f"days since {str(TIME_ORIGIN).replace('T', ' ')}:00"
-    out.to_netcdf(out_path)
-    print(f"wrote {out_path}: {out.sizes['bulk_time']} times")
+        n = 0
+        for m in MONTHS:
+            srcs = {k: open_var(v, m, region) for k, v in VARS.items()}
+            t = srcs["tair"].time.values
+            idx = np.where((t >= WINDOW[0]) & (t < WINDOW[1]))[0]
+            for c0 in range(0, idx.size, CHUNK):
+                sl = idx[c0:c0 + CHUNK]
+                nt = len(sl)
+                s = slice(sl[0], sl[-1] + 1)
+                fields = {
+                    k: da.isel(time=s).values.reshape(nt, -1) for k, da in srcs.items()
+                }
+                fields["tair"] = fields["tair"] - 273.15  # K -> degC
+                fields["rhum"] = fields["rhum"] / 100.0  # % -> fraction
+                for k, arr in fields.items():
+                    vals = interp_stack(arr, inside, verts, bary, src_pts, tgt_pts)
+                    out[k][n:n + nt] = vals.reshape((nt,) + rho_shape).astype(np.float32)
+                btime[n:n + nt] = (t[sl] - TIME_ORIGIN) / np.timedelta64(1, "D")
+                n += nt
+                print(f"{m}: hours {sl[0]}-{sl[-1]} done", flush=True)
+    print(f"wrote {out_path}: {n} times")
 
 
 if __name__ == "__main__":
