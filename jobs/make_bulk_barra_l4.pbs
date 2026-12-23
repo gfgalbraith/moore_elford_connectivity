@@ -1,0 +1,26 @@
+#!/bin/bash
+# Build the CROCO bulk surface forcing (croco_blk) for the L4 zoom grid
+# from hourly BARRA-C2 fields, using scripts/04_make_bulk_barra.py.
+# The script covers the full L3 period (2020-09-14 to 2021-02-01), so the
+# L4 file is valid for the 3-day test and the full run.
+#
+# Submit from the project root on Gadi:
+#   qsub jobs/make_bulk_barra_l4.pbs
+#PBS -P xe19
+#PBS -q normal
+#PBS -N make_bulk_barra_l4
+#PBS -l ncpus=1
+#PBS -l mem=64GB
+#PBS -l walltime=06:00:00
+#PBS -l storage=gdata/xe19+gdata/xp65+gdata/et4+gdata/ob53
+#PBS -l wd
+#PBS -j oe
+
+set -euo pipefail
+
+module use /g/data/xp65/public/modules
+module load conda/analysis3-26.10
+
+time python3 -u scripts/04_make_bulk_barra.py \
+    forcing/L4_50m/croco_blk_zoom_offline.nc \
+    forcing/L4_50m/croco_grd_zoom_offline.nc

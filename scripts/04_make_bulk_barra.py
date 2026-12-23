@@ -3,7 +3,9 @@
 from hourly BARRA-C2 fields, read in place from the NCI ob53 project (no copy).
 
 Usage (on Gadi, from the project root):
-    python scripts/04_make_bulk_barra.py <output-croco_blk.nc>
+    python scripts/04_make_bulk_barra.py <output-croco_blk.nc> [grid-croco_grd.nc]
+
+The grid defaults to the L3 grid. Pass the L4 zoom grid to build L4 forcing.
 
 Variables written (names and units follow CROCO's get_bulk.F / init_scalars.F):
     tair      air temperature at 1.5 m (degC, from tas)
@@ -89,8 +91,8 @@ def open_var(var, month, region):
     return da.sel(lat=region["lat"], lon=region["lon"])
 
 
-def main(out_path):
-    grd = xr.open_dataset(GRID_FILE)
+def main(out_path, grid_path=GRID_FILE):
+    grd = xr.open_dataset(grid_path)
     tgt_lon = grd.lon_rho.values.ravel()
     tgt_lat = grd.lat_rho.values.ravel()
     rho_dims = grd.lon_rho.dims
@@ -140,6 +142,6 @@ def main(out_path):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 2:
+    if len(sys.argv) not in (2, 3):
         sys.exit(__doc__)
-    main(sys.argv[1])
+    main(*sys.argv[1:])
