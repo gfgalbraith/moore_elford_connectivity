@@ -33,8 +33,8 @@
 - [ ] L3: 250 m real nest runs for a few model days; compare against eReefs
 - [x] L4: bathy at 50 m from gbr30 (`scripts/17_make_l4_bathy.py`, DECISIONS row 25)
 - [x] L4: grid built (`config/L4_50m/L4_grid.ini`, `grids/L4_50m/croco_grd.nc`), log in LOG.md
-- [ ] L4: grid check (rx0 max about 0.2, wet fraction, depth range)
-- [ ] L4: initial and boundary files from L3 history (after the L3 history output frequency is decided)
+- [x] L4: grid check (rx0 max 0.2001, 99th pct 0.2; wet fraction 1.0; h 1.0 to 75.96 m)
+- [ ] L4: initial and boundary files from L3 6-hourly history (frequency decided: 6-hourly)
 - [ ] L4: surface forcing (BARRA-C2, same as L3)
 - [ ] L4: boundary-vs-parent check (salinity, temperature, time origin) before the full run
 - [ ] L4: short PBS timing test (batch job), wall time recorded in LOG.md

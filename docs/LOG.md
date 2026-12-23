@@ -391,8 +391,10 @@ Options: (1) rerun from the start if a run crashes (recommended for now); (2) ac
 **Checks.**
 - Dims: `xi_rho` 385, `eta_rho` 386 (includes the grid padding).
 - `h` 1.0 to 75.96 m. Wet fraction 1.0 (no land in the box). Wet cells deeper than 50 m: 35.2%.
-- rx0 (slope parameter) check: pending. Inline code in the chat, not yet run. Target max rx0 about 0.2.
+- rx0 (slope parameter) check: passed. xi and eta max rx0 0.2001, 99th percentile 0.2 (target about 0.2).
 
 **Units.** Wall times are hh:mm:ss.
 
-**Next.** rx0 check; L4 surface forcing; L4 initial and boundary files from L3 history (depends on the L3 history output frequency, still open); L4 vertical and time-step decision; short PBS timing test.
+**Decision.** L4 boundaries are built from the existing 6-hourly L3 history (no L3 re-run). The earlier 2-hourly plan is dropped for now.
+
+**Next.** L4 surface forcing; L4 initial and boundary files from L3 6-hourly history; L4 vertical and time-step decision; short PBS timing test.
