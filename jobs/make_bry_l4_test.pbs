@@ -1,0 +1,42 @@
+#!/bin/bash
+# 3-day test of the L4 zoom boundary file (1 Oct 02:00 to 4 Oct 02:00 2020).
+# Output goes to forcing/L4_50m/test_3day so it cannot overwrite the full-run file.
+#
+# Submit on Gadi from the repo root:
+#   qsub jobs/make_bry_l4_test.pbs
+#PBS -P xe19
+#PBS -q normal
+#PBS -N make_bry_l4_test
+#PBS -l ncpus=1
+#PBS -l mem=32GB
+#PBS -l walltime=02:00:00
+#PBS -l storage=gdata/xe19+gdata/xp65
+#PBS -l wd
+#PBS -j oe
+
+set -euo pipefail
+
+ROOT=$(pwd)
+CONFIG=/g/data/xe19/moore_elford/config/L4_50m
+FORCING=/g/data/xe19/moore_elford/forcing/L4_50m
+TESTDIR="${FORCING}/test_3day"
+LOG=/g/data/xe19/moore_elford/runs/L4_50m_bry_test3d.log
+INI="${TESTDIR}/ibc_zoom_offline_test3d.ini"
+
+mkdir -p "${TESTDIR}" "$(dirname "${LOG}")"
+ln -sf "${FORCING}/croco_grd_zoom_offline.nc" "${TESTDIR}/croco_grd_zoom_offline.nc"
+
+# Change only [Times] end and the output folder; everything else comes from the main L4 ibc config.
+sed -e "/\[Times\]/,/^\[/{
+s/^Yend = .*/Yend = 2020/
+s/^Mend = .*/Mend = 10/
+s/^Dend = .*/Dend = 4/
+s/^Hend = .*/Hend = 2/
+}" -e "s|^croco_files_dir = .*|croco_files_dir = ${TESTDIR}|" \
+  "${CONFIG}/ibc_zoom_offline.ini" > "${INI}"
+
+module use /g/data/xp65/public/modules
+module load conda/analysis3-26.10
+
+cd /g/data/xe19/moore_elford/tools/croco_pytools/prepro
+time python3 -u make_bry.py "${INI}" 2>&1 | tee "${LOG}"
