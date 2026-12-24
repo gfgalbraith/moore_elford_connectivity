@@ -1,0 +1,56 @@
+#!/bin/bash
+# 3-day test run of the L4 50 m CROCO model (1-4 Oct 2020, 43200 steps at dt 6 s).
+# Uses config/L4_50m/croco.in from the repo as-is and runs from runs/L4_50m_build.
+# Build first with jobs/build_l4_50m.pbs.
+#
+# Submit on Gadi from the project root:
+#   qsub jobs/run_l4_test.pbs
+#PBS -P xe19
+#PBS -q normal
+#PBS -N run_l4_test
+#PBS -l ncpus=12
+#PBS -l mem=96GB
+#PBS -l walltime=08:00:00
+#PBS -l storage=gdata/xe19+gdata/xp65
+#PBS -l wd
+#PBS -j oe
+
+set -euo pipefail
+
+# Same MPI the croco binary was linked against (see ldd croco).
+module load intel-mpi/2021.10.0
+
+PROJ=/g/data/xe19/moore_elford
+RUN=$PROJ/runs/L4_50m_build
+cd "$RUN"
+
+# Stop early if a required input is missing, rather than failing after the model starts.
+for f in \
+    "$PROJ/forcing/L4_50m/croco_grd_zoom_offline.nc" \
+    "$PROJ/forcing/L4_50m/croco_blk_zoom_offline.nc" \
+    "$PROJ/forcing/L4_50m/croco_bry_zoom_offline_20200914-20210115.nc" \
+    "$PROJ/forcing/L4_50m/croco_ini_zoom_offline_20200914-20210115.nc"; do
+    if [ ! -e "$f" ]; then
+        echo "ERROR: missing input $f"
+        exit 1
+    fi
+done
+
+cp "$PROJ/config/L4_50m/croco.in" croco_test.in
+
+echo "NTIMES and end_date in croco_test.in:"
+grep -A1 -E "NTIMES|end_date" croco_test.in
+
+if ! grep -qE "^ +43200 +6 " croco_test.in || ! grep -q "^2020-10-04 02:00:00" croco_test.in; then
+    echo "ERROR: croco_test.in does not match the 3-day L4 config"
+    exit 1
+fi
+
+echo "mpirun: $(which mpirun)"
+time mpirun -np 12 ./croco croco_test.in > croco_test.out 2>&1
+
+# CROCO can abort with exit 0 or an MPI abort, so check its output for failures.
+if grep -q -E "ERROR|ABNORMAL|Abort" croco_test.out; then
+    echo "CROCO reported an error, see $RUN/croco_test.out"
+    exit 1
+fi

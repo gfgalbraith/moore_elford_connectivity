@@ -1,0 +1,45 @@
+#!/bin/bash
+# Build the L4 50 m CROCO binary in runs/L4_50m_build.
+# Copies cppdefs.h, param.h and jobcomp from the L3 build (unedited), then sets the
+# L4 interior size: xi_rho 385 and eta_rho 386 in croco_grd_zoom_offline.nc give
+# LLm0 = 383 and MMm0 = 384. NP_XI=6, NP_ETA=2 (12 ranks) are kept from L3.
+#
+# Submit on Gadi from the project root:
+#   qsub jobs/build_l4_50m.pbs
+#PBS -P xe19
+#PBS -q normal
+#PBS -N build_l4_50m
+#PBS -l ncpus=1
+#PBS -l mem=16GB
+#PBS -l walltime=01:00:00
+#PBS -l storage=gdata/xe19+gdata/xp65
+#PBS -l wd
+#PBS -j oe
+
+set -euo pipefail
+
+SRC_BUILD=/g/data/xe19/moore_elford/runs/L3_250m_build
+RUN=/g/data/xe19/moore_elford/runs/L4_50m_build
+
+mkdir -p "$RUN"
+cp "$SRC_BUILD/cppdefs.h" "$SRC_BUILD/param.h" "$SRC_BUILD/jobcomp" "$RUN/"
+cd "$RUN"
+
+sed -i -E -e 's/LLm0=129/LLm0=383/' -e 's/MMm0=173/MMm0=384/' param.h
+
+# Stop here if the edits did not apply, rather than building with the L3 grid size.
+if ! grep -q "LLm0=383" param.h || ! grep -q "MMm0=384" param.h; then
+    echo "ERROR: LLm0/MMm0 edits did not apply to param.h"
+    grep -n -E "LLm0|MMm0|NP_XI|NP_ETA" param.h || true
+    exit 1
+fi
+
+module load intel-compiler/2021.10.0 intel-mpi/2021.10.0 netcdf/4.9.2
+
+time ./jobcomp --src /g/data/xe19/moore_elford/CROCO/OCEAN > jobcomp.log 2>&1
+
+if ! grep -q "CROCO is OK" jobcomp.log; then
+    echo "ERROR: build did not report 'CROCO is OK', see $RUN/jobcomp.log"
+    exit 1
+fi
+echo "Build OK: $RUN/croco"
