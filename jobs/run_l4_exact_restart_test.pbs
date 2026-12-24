@@ -1,0 +1,94 @@
+#!/bin/bash
+# Exact-restart test for the L4 50 m run, 2020-10-01 02:00 to 2020-10-03 02:00.
+# Select the leg with -v LEG=<name>:
+#   build  build CROCO with EXACT_RESTART in runs/L4_50m_exact (copy of the L4 build)
+#   A      continuous 2-day reference run
+#   A1     first day only; its restart file (croco_rst.nc) starts leg B
+#   B      restart from A1 at 2020-10-02 02:00 and run the second day
+# Leg B's day-2 history must match leg A's day-2 history.
+#
+# Submit from the project root, in this order:
+#   qsub -v LEG=build jobs/run_l4_exact_restart_test.pbs
+#   qsub -v LEG=A jobs/run_l4_exact_restart_test.pbs
+#   qsub -v LEG=A1 jobs/run_l4_exact_restart_test.pbs
+#   qsub -v LEG=B -W depend=afterok:<A1 job id> jobs/run_l4_exact_restart_test.pbs
+#PBS -P xe19
+#PBS -q normal
+#PBS -N l4_exact_restart
+#PBS -l ncpus=12
+#PBS -l mem=96GB
+#PBS -l walltime=08:00:00
+#PBS -l storage=gdata/xe19+gdata/xp65
+#PBS -l wd
+#PBS -j oe
+
+set -euo pipefail
+
+: "${LEG:?set LEG to build, A, A1 or B}"
+
+PROJ=/g/data/xe19/moore_elford
+BASE=$PROJ/runs/L4_50m_build
+EXACT=$PROJ/runs/L4_50m_exact
+EXT=$PROJ/runs/L4_exact_test
+FORC=$PROJ/forcing/L4_50m
+CFG=$PROJ/config/L4_50m/croco.in
+INI=$FORC/croco_ini_zoom_offline_20200914-20210115.nc
+
+if [ "$LEG" = build ]; then
+    module load intel-compiler/2021.10.0 intel-mpi/2021.10.0 netcdf/4.9.2
+    mkdir -p "$EXACT"
+    cp "$BASE/cppdefs.h" "$BASE/param.h" "$BASE/jobcomp" "$EXACT/"
+    sed -i 's/^# undef EXACT_RESTART/# define EXACT_RESTART/' "$EXACT/cppdefs.h"
+    if ! grep -q "^# define EXACT_RESTART" "$EXACT/cppdefs.h"; then
+        echo "ERROR: EXACT_RESTART was not enabled in $EXACT/cppdefs.h"
+        exit 1
+    fi
+    cd "$EXACT"
+    time ./jobcomp --src "$PROJ/CROCO/OCEAN" > jobcomp.log 2>&1
+    if ! grep -q "CROCO is OK" jobcomp.log; then
+        echo "ERROR: build did not report 'CROCO is OK', see $EXACT/jobcomp.log"
+        exit 1
+    fi
+    echo "Build OK: $EXACT/croco"
+    exit 0
+fi
+
+case "$LEG" in
+    A)  START="2020-10-01 02:00:00"; END="2020-10-03 02:00:00"; NT=28800; NREC=1; INIT_FILE=$INI ;;
+    A1) START="2020-10-01 02:00:00"; END="2020-10-02 02:00:00"; NT=14400; NREC=1; INIT_FILE=$INI ;;
+    B)  START="2020-10-02 02:00:00"; END="2020-10-03 02:00:00"; NT=14400; NREC=2; INIT_FILE=$EXT/A1/croco_rst.nc ;;
+    *)  echo "ERROR: unknown LEG '$LEG'"; exit 1 ;;
+esac
+
+RUN=$EXT/$LEG
+mkdir -p "$RUN"
+cd "$RUN"
+cp "$CFG" croco_$LEG.in
+
+# Line numbers match the current config/L4_50m/croco.in layout; the checks below confirm each edit.
+sed -i -e "4s/43200/$NT/" \
+       -e "11s/.*/$START/" \
+       -e "14s/.*/$END/" \
+       -e "33s/.*/          $NREC/" \
+       -e "34s#.*#    $INIT_FILE#" \
+       -e "36s/.*/                   14400     0/" \
+       -e "37s#.*#    $RUN/croco_rst.nc#" \
+       -e "40s/3600/600/" \
+       -e "41s#.*#    $RUN/croco_his.nc#" \
+       -e "44s#.*#    $RUN/croco_avg.nc#" \
+       croco_$LEG.in
+
+if ! grep -q "^ *$NT *6 " croco_$LEG.in || ! grep -q "^$END" croco_$LEG.in \
+   || ! grep -q "^$START" croco_$LEG.in || ! grep -q "$INIT_FILE" croco_$LEG.in; then
+    echo "ERROR: croco_$LEG.in does not match leg $LEG settings"
+    exit 1
+fi
+
+module load intel-mpi/2021.10.0
+echo "mpirun: $(which mpirun)"
+time mpirun -np 12 "$EXACT/croco" croco_$LEG.in > croco_$LEG.out 2>&1
+
+if grep -q -E "ERROR|ABNORMAL|Abort" croco_$LEG.out; then
+    echo "CROCO reported an error, see $RUN/croco_$LEG.out"
+    exit 1
+fi

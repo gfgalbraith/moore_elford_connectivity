@@ -33,7 +33,7 @@ initial: NRREC / filename
           1
     /g/data/xe19/moore_elford/forcing/L4_50m/croco_ini_zoom_offline_20200914-20210115.nc
 restart:          NRST, NRPFRST / filename
-                   14400    -1
+                   14400     0
     /g/data/xe19/moore_elford/forcing/L4_50m/croco_rst.nc
 
 history: LDEFHIS, NWRT, NRPFHIS / filename

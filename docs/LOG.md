@@ -419,3 +419,15 @@ Options: (1) rerun from the start if a run crashes (recommended for now); (2) ac
 **Accepted limit.** rx0 0.285 at the south edge is above the 0.2 target. Accepted for the first L4 test run. A second smoothing pass after the merge is not applied, because it would change the edge values that must match L3. If the test shows noisy currents or pressure-gradient artefacts near the south edge, add that pass and recheck the boundary match.
 
 **Next.** L4 initial and boundary files from L3 6-hourly history (the parent-file format for the croco2croco tools still needs checking).
+
+### L4 50 m 3-day test run (2026-12-24)
+
+**Job.** `jobs/run_l4_test.pbs`, job 187529657 (12 CPUs, 96 GB, normal queue). Exit status 0, 288 SU.
+
+**Run.** 43,200 steps at dt 6 s (1–4 Oct 2020, end 2020-10-04 02:00:00). `MAIN: DONE` printed. `croco_test.out` has 0 ERROR/ABNORMAL/Abort lines and 0 NaN. Kinetic, potential and total energy are steady over the final steps.
+
+**Wall time.** 05:59:58 (hh:mm:ss).
+
+**Earlier failure.** Job 187528624 exited with status 1 after 00:00:03 ("CROCO reported an error"). The rerun overwrote `croco_test.out`, so the cause is not recorded.
+
+**Next.** Check the south-edge rx0 (0.285) for noise in the first hours and the boundary match against L3. Decide the L4 run length.
