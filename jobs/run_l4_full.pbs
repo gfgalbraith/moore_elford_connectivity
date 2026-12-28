@@ -1,0 +1,87 @@
+#!/bin/bash
+# Full L4 50 m run, 2020-10-01 02:00 to 2021-01-01 02:00, in 2-day chained segments.
+# Select the segment with -v SEG=<1..46>. Each segment reads the previous segment's
+# croco_rst.nc (record 2) and writes its own restart and history into seg_<SEG>/.
+# NRST equals the segment length so each restart file holds two records (start and end),
+# the layout validated by the exact-restart test (legs A1 and B).
+#
+# Submit all segments as a dependency chain from the project root:
+#   prev=""
+#   for s in $(seq 1 46); do
+#       dep=""; [ -n "$prev" ] && dep="-W depend=afterok:$prev"
+#       prev=$(qsub -v SEG=$s $dep jobs/run_l4_full.pbs)
+#   done
+#PBS -P xe19
+#PBS -q normal
+#PBS -N l4_full
+#PBS -l ncpus=12
+#PBS -l mem=96GB
+#PBS -l walltime=08:00:00
+#PBS -l storage=gdata/xe19+gdata/xp65
+#PBS -l wd
+#PBS -j oe
+
+set -euo pipefail
+
+: "${SEG:?set SEG to 1..46}"
+if ! [[ "$SEG" =~ ^[0-9]+$ ]] || [ "$SEG" -lt 1 ] || [ "$SEG" -gt 46 ]; then
+    echo "ERROR: SEG must be 1..46, got '$SEG'"
+    exit 1
+fi
+
+PROJ=/g/data/xe19/moore_elford
+EXACT=$PROJ/runs/L4_50m_exact
+FULL=$PROJ/runs/L4_full
+CFG=$PROJ/config/L4_50m/croco.in
+INI=$PROJ/forcing/L4_50m/croco_ini_zoom_offline_20200914-20210115.nc
+NT=28800
+
+START=$(date -d "2020-10-01 02:00:00 +$((2 * (SEG - 1))) days" "+%Y-%m-%d %H:%M:%S")
+END=$(date -d "2020-10-01 02:00:00 +$((2 * SEG)) days" "+%Y-%m-%d %H:%M:%S")
+SEGNAME=$(printf "seg_%02d" "$SEG")
+RUN=$FULL/$SEGNAME
+
+if [ "$SEG" -eq 1 ]; then
+    NREC=1
+    INIT_FILE=$INI
+else
+    PREV=$(printf "seg_%02d" $((SEG - 1)))
+    NREC=2
+    INIT_FILE=$FULL/$PREV/croco_rst.nc
+    if [ ! -f "$INIT_FILE" ]; then
+        echo "ERROR: restart from previous segment not found: $INIT_FILE"
+        exit 1
+    fi
+fi
+
+mkdir -p "$RUN"
+cd "$RUN"
+cp "$CFG" croco_$SEGNAME.in
+
+# Line numbers match the current config/L4_50m/croco.in layout; the checks below confirm each edit.
+sed -i -e "4s/43200/$NT/" \
+       -e "11s/.*/$START/" \
+       -e "14s/.*/$END/" \
+       -e "33s/.*/          $NREC/" \
+       -e "34s#.*#    $INIT_FILE#" \
+       -e "36s/.*/                   $NT     0/" \
+       -e "37s#.*#    $RUN/croco_rst.nc#" \
+       -e "40s/3600/600/" \
+       -e "41s#.*#    $RUN/croco_his.nc#" \
+       -e "44s#.*#    $RUN/croco_avg.nc#" \
+       croco_$SEGNAME.in
+
+if ! grep -q "^ *$NT *6 " croco_$SEGNAME.in || ! grep -q "^$END" croco_$SEGNAME.in \
+   || ! grep -q "^$START" croco_$SEGNAME.in || ! grep -q "$INIT_FILE" croco_$SEGNAME.in; then
+    echo "ERROR: croco_$SEGNAME.in does not match segment $SEG settings"
+    exit 1
+fi
+
+module load intel-mpi/2021.10.0
+echo "Segment $SEG: $START to $END, restart from $INIT_FILE (NREC $NREC)"
+time mpirun -np 12 "$EXACT/croco" croco_$SEGNAME.in > croco_$SEGNAME.out 2>&1
+
+if grep -q -E "ERROR|ABNORMAL|Abort" croco_$SEGNAME.out; then
+    echo "CROCO reported an error, see $RUN/croco_$SEGNAME.out"
+    exit 1
+fi
