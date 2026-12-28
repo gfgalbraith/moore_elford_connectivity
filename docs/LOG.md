@@ -447,6 +447,12 @@ Read this first when picking up. It records the state of the work and the next s
 
 **Full run, segment 1.** `jobs/run_l4_full.pbs` (`SEG=1`), job 187685556. Exit status 0, walltime 04:02:03 of 08:00:00. Output `runs/L4_full/seg_01/`, with two restart records and 0 ERROR/ABNORMAL/Abort lines. The model clock ran 2020-10-01 02:00 to 2020-10-03 02:00 for 28800 steps. The config's `start_date`/`end_date` were wrong (`2020-10-02 12:00:00` / `2020-10-02 10:00:00`) because of a `date -d` timezone error in the driver, since fixed with UTC dates. This does not change the output: `USE_CALENDAR` is off, so the dates only enter the calendar-based `ntimes` block, which is not compiled in. The history `time` units are plain `"second"`, so no wrong origin was written.
 
-**Full run, segments 2–46.** Chained from segment 1 with `qsub -v SEG=n` and `afterok` dependencies. Job IDs 187710482 (SEG=2) to 187710532 (SEG=46). The chain was checked job by job: each SEG depends on the previous one, with the right `SEG` value. Each segment restarts from the previous `croco_rst.nc` (record 2). Expected wall time is about 4 h per segment against an 8 h request, for about 8 days in total.
+**Full run, segments 2–46.** Chained from segment 1 with `qsub -v SEG=n` and `afterok` dependencies. Job IDs 187710482 (SEG=2) to 187710532 (SEG=46). The chain was checked job by job: each SEG depends on the previous one, with the right `SEG` value. Each segment restarts from the previous `croco_rst.nc` (record 2).
 
-**Next.** Check each segment's exit status and restart file as they finish. Confirm the `start_date`/`end_date` written into each segment's config match the segment's own dates.
+**Progress (2026-12-29).** Walltimes so far (hh:mm:ss): segment 1 04:02:03, segment 2 06:24:22, segment 3 04:13:38. Segments 2 and 3 exited with 0 errors, wrote `MAIN: DONE` and restart files. Segment 4 was running. Mean of the three is about 4 h 53 min per segment, so 43 remaining segments take about 210 h (about 9 days) plus queue waits. Expected finish is about 6–8 January 2027 (AEDT). Segment 2 ran 50% longer than segments 1 and 3; cause not yet known.
+
+**Output interval.** History is written every 600 time steps (config line 40 `T 600 0`), not every 600 s. With dt = 6 s (172800 s over 28800 steps) this is 3600 s, matching the hourly `scrum_time` spacing in segment 1 and 2 files. Each 2-day segment has 49 history records.
+
+**Segment boundary.** Each segment's last history record duplicates the next segment's first record (segment 1 ends at `scrum_time` 655005600, which is segment 2's first record). Drop one of each pair when joining segments for Parcels. Restart files are not affected.
+
+**Next.** Check each segment's exit status and restart file as they finish. Confirm the `start_date`/`end_date` written into each segment's config match the segment's own dates. Re-estimate the finish date after segments 4–6 have run.
