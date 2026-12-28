@@ -364,8 +364,17 @@ Read this first when picking up. It records the state of the work and the next s
 - Edge check: inflow mean absolute difference temp 0.20–0.24 °C and salt 0.025–0.040 psu on all edges. Outflow a bit higher (expected for radiative outflow). Largest single outliers about 2.5–2.9 °C and 2.5 psu. Judged a pass (the script has no threshold).
 - Unresolved: whether the south-west low is real coastal water or a persistent bad GBR1 source cell. Check the GBR1 cell at that corner before using the salt field for connectivity.
 
-**Restart mismatch (diagnosis, not yet fixed).** The restarted run (test 187357357) departs from the continuous run at step 1 (30 s after restart): zeta 1.08e-05, ubar 7.6e-06, vbar 7.0e-06. Step 0 matches exactly. Most likely cause: `OCEAN/wrt_rst.F` writes `rufrc_bak`/`rvfrc_bak` (as `rstrufrc`/`rstrvfrc`) but not `DU_avg`, `DV_avg` or `Zt_avg1`, and `get_initial.F` reads the barotropic forcing only under `#if defined EXACT_RESTART`. The Gadi build has `# undef EXACT_RESTART` (`cppdefs.h` line 315). Defining `EXACT_RESTART` alone is not enough, because it needs consecutive records and `croco_rst.nc` holds one. Not confirmed by a rerun.
-Options: (1) rerun from the start if a run crashes (recommended for now); (2) accept approximate restarts (too large for connectivity work); (3) change the restart scheme to store consecutive records.
+**Restart mismatch (resolved for the test case).** The earlier restarted run (test 187357357) departed from the continuous run at step 1 (zeta 1.08e-05, ubar 7.6e-06, vbar 7.0e-06). The cause was the build lacking `EXACT_RESTART` (`cppdefs.h` line 315 was `# undef`) together with `NRPFRST -1` in `croco.in`. The exact test below used `# define EXACT_RESTART` (run build `runs/L4_50m_exact`) and `NRPFRST 0`. Its day-2 history matches the continuous run bit-for-bit (see the exact-restart entry below).
+
+### L4 50 m exact-restart test (2026-12-28)
+
+**Setup.** `jobs/run_l4_exact_restart_test.pbs`, commit `4046ebf`. Leg A (continuous, 2 days, job 187552189), leg A1 (day 1 with restart write, job 187663868), leg B (restart from A1, job 187663883). Walltimes 5 h 18 min, 2 h 37 min and 3 h 10 min. All exit 0 with no ERROR/ABNORMAL/Abort lines.
+
+**Incident.** The first A1 run (187552190) was killed by SIGBUS (signal 7) on all ranks at step 5999, after history record 10. Job A ran the same I/O without error. The failed folder was kept as `runs/L4_exact_test/A1_bus_error`. The rerun completed cleanly. Cause not confirmed; watch for recurrence.
+
+**Result.** `scripts/19_compare_exact_restart.py` matched 25 history records (day 2 of B against A, `scrum_time` 654919200 s to 655005600 s). zeta, ubar, vbar, u, v, temp and salt are all identical, max |diff| = 0.
+
+**Next.** Set up the full Oct–Dec L4 run with chained restarts (about 23 jobs of 8 h). Decide the comparison period and whether DU_avg/DV_avg/Zt_avg1 need restart output.
 
 **Lessons for L4.**
 - L4 (50 m) is an offline one-way zoom (DECISIONS row 2). It needs a new grid, initial and boundary files from L3 history, and surface forcing (BARRA-C2 reused).
