@@ -5,9 +5,10 @@
 # NRST equals the segment length so each restart file holds two records (start and end),
 # the layout validated by the exact-restart test (legs A1 and B).
 #
-# Submit all segments as a dependency chain from the project root:
+# Segment 1 has already run (job 187685556). Submit segments 2..46 as a dependency chain
+# from the project root, starting with no dependency:
 #   prev=""
-#   for s in $(seq 1 46); do
+#   for s in $(seq 2 46); do
 #       dep=""; [ -n "$prev" ] && dep="-W depend=afterok:$prev"
 #       prev=$(qsub -v SEG=$s $dep jobs/run_l4_full.pbs)
 #   done
