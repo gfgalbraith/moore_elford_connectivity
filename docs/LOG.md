@@ -440,3 +440,13 @@ Read this first when picking up. It records the state of the work and the next s
 **Earlier failure.** Job 187528624 exited with status 1 after 00:00:03 ("CROCO reported an error"). The rerun overwrote `croco_test.out`, so the cause is not recorded.
 
 **Next.** Check the south-edge rx0 (0.285) for noise in the first hours and the boundary match against L3. Decide the L4 run length.
+
+### L4 50 m exact-restart test and full run (2026-12-28)
+
+**Exact-restart test.** `jobs/run_l4_exact_restart_test.pbs`, legs A, A1 and B. A1 was rerun (`187663868`) after a SIGBUS at step 5999 in the first attempt (`187552190`). B (`187663883`) restarted from A1's restart file. `scripts/19_compare_exact_restart.py` matched 25 history records: all seven fields (zeta, ubar, vbar, u, v, temp, salt) identical, max |diff| 0. Result: bit-identical. Both the `EXACT_RESTART` build and `NRPFRST 0` changed in the same test, so their separate effects are not known. Both are kept for the full run.
+
+**Full run, segment 1.** `jobs/run_l4_full.pbs` (`SEG=1`), job 187685556. Exit status 0, walltime 04:02:03 of 08:00:00. Output `runs/L4_full/seg_01/`, with two restart records and 0 ERROR/ABNORMAL/Abort lines. The model clock ran 2020-10-01 02:00 to 2020-10-03 02:00 for 28800 steps. The config's `start_date`/`end_date` were wrong (`2020-10-02 12:00:00` / `2020-10-02 10:00:00`) because of a `date -d` timezone error in the driver, since fixed with UTC dates. This does not change the output: `USE_CALENDAR` is off, so the dates only enter the calendar-based `ntimes` block, which is not compiled in. The history `time` units are plain `"second"`, so no wrong origin was written.
+
+**Full run, segments 2–46.** Chained from segment 1 with `qsub -v SEG=n` and `afterok` dependencies. Job IDs 187710482 (SEG=2) to 187710532 (SEG=46). The chain was checked job by job: each SEG depends on the previous one, with the right `SEG` value. Each segment restarts from the previous `croco_rst.nc` (record 2). Expected wall time is about 4 h per segment against an 8 h request, for about 8 days in total.
+
+**Next.** Check each segment's exit status and restart file as they finish. Confirm the `start_date`/`end_date` written into each segment's config match the segment's own dates.
