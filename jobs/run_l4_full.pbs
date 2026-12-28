@@ -36,8 +36,8 @@ CFG=$PROJ/config/L4_50m/croco.in
 INI=$PROJ/forcing/L4_50m/croco_ini_zoom_offline_20200914-20210115.nc
 NT=28800
 
-START=$(date -d "2020-10-01 02:00:00 +$((2 * (SEG - 1))) days" "+%Y-%m-%d %H:%M:%S")
-END=$(date -d "2020-10-01 02:00:00 +$((2 * SEG)) days" "+%Y-%m-%d %H:%M:%S")
+START=$(date -u -d "2020-10-01 02:00:00 UTC +$((2 * (SEG - 1))) days" "+%Y-%m-%d %H:%M:%S")
+END=$(date -u -d "2020-10-01 02:00:00 UTC +$((2 * SEG)) days" "+%Y-%m-%d %H:%M:%S")
 SEGNAME=$(printf "seg_%02d" "$SEG")
 RUN=$FULL/$SEGNAME
 
