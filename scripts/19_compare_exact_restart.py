@@ -1,6 +1,6 @@
 """Compare history from a restarted run (B) with a continuous run (A).
 
-Records are matched by ocean_time, so B's first day-2 records are compared
+Records are matched by scrum_time (model time in seconds), so B's first day-2 records are compared
 with the same times in A. Exit status is 1 if any field differs.
 
 Run on Gadi after B finishes, for example:
@@ -18,8 +18,8 @@ TIME_TOL_S = 1.0
 
 def main(path_a, path_b):
     with Dataset(path_a) as a, Dataset(path_b) as b:
-        ta = np.asarray(a.variables["ocean_time"][:], dtype=float)
-        tb = np.asarray(b.variables["ocean_time"][:], dtype=float)
+        ta = np.asarray(a.variables["scrum_time"][:], dtype=float)
+        tb = np.asarray(b.variables["scrum_time"][:], dtype=float)
         pairs = []
         for j, t in enumerate(tb):
             for i in np.flatnonzero(np.abs(ta - t) <= TIME_TOL_S):
