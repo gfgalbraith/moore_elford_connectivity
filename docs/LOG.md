@@ -449,7 +449,9 @@ Read this first when picking up. It records the state of the work and the next s
 
 **Full run, segments 2–46.** Chained from segment 1 with `qsub -v SEG=n` and `afterok` dependencies. Job IDs 187710482 (SEG=2) to 187710532 (SEG=46). The chain was checked job by job: each SEG depends on the previous one, with the right `SEG` value. Each segment restarts from the previous `croco_rst.nc` (record 2).
 
-**Progress (2026-12-29).** Walltimes (hh:mm:ss): segment 1 04:02:03, segment 2 06:24:22, segment 3 04:13:38, segment 4 04:18:19, segment 5 04:22:29, segment 6 04:00:56. Segments 2–6 exited with 0 errors, wrote `MAIN: DONE` and restart files. Segment 7 (job 187710487) was running at 23:14, and segments 8–46 are held in the chain. Segment 2 ran about 50% longer than the others; cause not yet known. Without segment 2, the mean is about 4 h 12 min per segment. Segments 7–46 (40 segments, with segment 7 partly done) are estimated at 165–180 h, so expected finish is about 6–8 January 2027 (AEDT), plus any queue waits.
+**Progress (2026-12-30).** Walltimes (hh:mm:ss): segment 7 05:36:49, segment 8 04:13:28. Segments 7 and 8 exited with 0 errors, wrote `MAIN: DONE` and restart files. Segment 9 (job 187710489) was running, and segments 10–46 (37 jobs) are held. Across the eight completed segments the mean is about 4 h 39 min. Excluding the two slow segments (2 and 7), it is about 4 h 12 min. Estimated finish is about 5–7 January 2027 (AEDT), plus any queue waits.
+
+**Earlier progress (2026-12-29).** Walltimes (hh:mm:ss): segment 1 04:02:03, segment 2 06:24:22, segment 3 04:13:38, segment 4 04:18:19, segment 5 04:22:29, segment 6 04:00:56. Segments 2–6 exited with 0 errors, wrote `MAIN: DONE` and restart files. Segment 2 ran about 50% longer than the others; cause not yet known.
 
 **Output interval.** History is written every 600 time steps (config line 40 `T 600 0`), not every 600 s. With dt = 6 s (172800 s over 28800 steps) this is 3600 s, matching the hourly `scrum_time` spacing in segment 1 and 2 files. Each 2-day segment has 49 history records.
 
